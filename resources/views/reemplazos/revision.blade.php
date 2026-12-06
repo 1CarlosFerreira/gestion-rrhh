@@ -139,8 +139,11 @@
                     <p class="mt-1 text-sm text-gray-600">Indica al solicitante qué debe corregir antes de continuar.</p>
                     <form method="POST" action="{{ route('gestion-personas.reemplazos.return', $tramite) }}" class="mt-5 flex flex-col gap-2 border-t border-gray-200 pt-5 sm:flex-row">
                         @csrf
-                        <input required maxlength="5000" name="observation" class="w-full rounded border-gray-300" placeholder="Observación obligatoria para devolver">
-                        <x-secondary-button>Devolver</x-secondary-button>
+                        <div class="w-full">
+                            <input required maxlength="5000" name="observation" value="{{ old('observation') }}" class="w-full rounded border-gray-300" placeholder="Observación obligatoria para devolver">
+                            <x-input-error :messages="$errors->get('observation')" class="mt-1" />
+                        </div>
+                        <x-secondary-button type="submit">Devolver</x-secondary-button>
                     </form>
                 </section>
 

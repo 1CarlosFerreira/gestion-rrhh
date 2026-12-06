@@ -98,6 +98,33 @@ class IntegracionAprobacionTransitoriaV3Test extends TestCase
         $this->assertDatabaseCount('respaldo_afectaciones', 1);
     }
 
+    public function test_return_form_submits_and_transition_requires_observation_and_review_permission(): void
+    {
+        [$tramite, $datos] = $this->crear(false);
+        $this->registrarRespaldo($tramite);
+        $this->actingAs($this->operador)->put(route('reemplazos.send', $tramite), $datos)->assertRedirect();
+        $this->actingAs($this->revisor)->post(route('gestion-personas.reemplazos.start', $tramite))->assertRedirect();
+
+        $html = $this->actingAs($this->revisor)->get(route('gestion-personas.reemplazos.show', $tramite))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<form[^>]*method="POST"[^>]*action="'.preg_quote(route('gestion-personas.reemplazos.return', $tramite), '~').'"[^>]*>(.*?)</form>~s', $html, $form));
+        $this->assertStringContainsString('name="_token"', $form[1]);
+        $this->assertMatchesRegularExpression('~<input[^>]*required[^>]*name="observation"~', $form[1]);
+        $this->assertMatchesRegularExpression('~<button[^>]*type="submit"[^>]*>\s*Devolver\s*</button>~', $form[1]);
+
+        $historial = $tramite->historial()->count();
+        $this->actingAs($this->revisor)->post(route('gestion-personas.reemplazos.return', $tramite), [])->assertSessionHasErrors('observation');
+        $this->assertSame('EN_REVISION', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame($historial, $tramite->historial()->count());
+        $this->actingAs($this->operador)->post(route('gestion-personas.reemplazos.return', $tramite), ['observation' => 'Corrección ficticia'])->assertForbidden();
+        $this->assertSame('EN_REVISION', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame($historial, $tramite->historial()->count());
+
+        $this->actingAs($this->revisor)->post(route('gestion-personas.reemplazos.return', $tramite), ['observation' => 'Corrección ficticia'])->assertRedirect(route('gestion-personas.reemplazos.index'));
+        $this->assertSame('DEVUELTA_PARA_CORRECCION', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame($historial + 1, $tramite->historial()->count());
+        $this->assertDatabaseHas('tramite_historial', ['tramite_id' => $tramite->id, 'user_id' => $this->revisor->id, 'action_code' => 'DEVOLVER_PARA_CORRECCION', 'observation' => 'Corrección ficticia']);
+    }
+
     public function test_backing_registration_enforces_scope_identity_and_draft_state(): void
     {
         [$tramite, $datos] = $this->crear(false);

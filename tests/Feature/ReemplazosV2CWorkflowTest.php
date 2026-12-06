@@ -364,6 +364,9 @@ class ReemplazosV2CWorkflowTest extends TestCase
     public function test_return_requires_observation_preserves_review_and_allows_edit_and_resend(): void
     {
         $tramite = $this->startReview();
+        $html = $this->actingAs($this->revisor)->get(route('gestion-personas.reemplazos.show', $tramite))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<form[^>]*method="POST"[^>]*action="'.preg_quote(route('gestion-personas.reemplazos.return', $tramite), '~').'"[^>]*>(.*?)</form>~s', $html, $form));
+        $this->assertMatchesRegularExpression('~<button[^>]*type="submit"[^>]*>\s*Devolver\s*</button>~', $form[1]);
         $classification = ClasificacionArea::query()->create(['codigo' => 'TEST', 'nombre' => 'Prueba', 'activo' => true]);
         $this->actingAs($this->revisor)->put(route('gestion-personas.reemplazos.save', $tramite), ['grado_eus' => 15, 'clasificacion_area_id' => $classification->id, 'cumple_normativa' => 1])->assertRedirect();
         $this->actingAs($this->revisor)->post(route('gestion-personas.reemplazos.return', $tramite), [])->assertSessionHasErrors('observation');
