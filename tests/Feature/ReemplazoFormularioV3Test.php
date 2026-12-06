@@ -81,10 +81,22 @@ class ReemplazoFormularioV3Test extends TestCase
             ->assertSee('name="reemplazante_id"', false)
             ->assertSee('name="nuevo_reemplazante_rut"', false);
 
-        $this->actingAs($this->operador)->get(route('reemplazos.funcionarios', ['unidad_origen_id' => $this->origen->id, 'fecha' => today()->toDateString()]))
+        $this->actingAs($this->operador)->get(route('reemplazos.funcionarios', ['unidad_solicitante_id' => $this->solicitante->id, 'unidad_origen_id' => $this->origen->id, 'fecha' => today()->toDateString()]))
             ->assertOk()->assertJsonFragment(['rut' => $this->funcionario->rut]);
-        $this->actingAs($this->operador)->get(route('reemplazos.funcionarios', ['unidad_origen_id' => $this->destino->id, 'fecha' => today()->toDateString()]))
+        $this->actingAs($this->operador)->get(route('reemplazos.funcionarios', ['unidad_solicitante_id' => $this->solicitante->id, 'unidad_origen_id' => $this->destino->id, 'fecha' => today()->toDateString()]))
             ->assertOk()->assertDontSee($this->funcionario->rut);
+    }
+
+    public function test_staff_results_are_limited_but_contextual_search_finds_person_outside_first_page(): void
+    {
+        for ($serial = 100; $serial < 131; $serial++) {
+            $this->link($this->person($serial, 'Persona Ficticia '.$serial), $this->origen);
+        }
+        $consulta = ['unidad_solicitante_id' => $this->solicitante->id, 'unidad_origen_id' => $this->origen->id, 'fecha' => today()->toDateString()];
+        $this->assertCount(30, $this->actingAs($this->operador)->getJson(route('reemplazos.funcionarios', $consulta))->assertOk()->json());
+        $response = $this->actingAs($this->operador)->getJson(route('reemplazos.funcionarios', [...$consulta, 'buscar' => 'Ficticia 130']))->assertOk();
+        $response->assertJsonCount(1)->assertJsonFragment(['nombre' => 'Persona Ficticia 130']);
+        $this->actingAs($this->operador)->get(route('reemplazos.create'))->assertOk()->assertSee('Buscar en la unidad de origen');
     }
 
     public function test_v3_replacement_choice_starts_with_existing_and_keeps_common_fields_below_both_options(): void

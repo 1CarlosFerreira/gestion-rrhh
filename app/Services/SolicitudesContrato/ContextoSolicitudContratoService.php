@@ -32,11 +32,7 @@ class ContextoSolicitudContratoService
     {
         return $actor->active
             && $solicitud->unidadSolicitante !== null
-            && $solicitud->unidadOrigen !== null
-            && $solicitud->unidadDestino !== null
-            && $this->accesos->tieneAcceso($actor, $solicitud->unidadSolicitante, $fecha)
-            && $this->accesos->tieneAcceso($actor, $solicitud->unidadOrigen, $fecha)
-            && $this->accesos->tieneAcceso($actor, $solicitud->unidadDestino, $fecha);
+            && $this->accesos->tieneAcceso($actor, $solicitud->unidadSolicitante, $fecha);
     }
 
     public function filtrarVisibles(Builder $query, User $actor, string|\DateTimeInterface $fecha, Collection $unidadesV2): Builder
@@ -54,9 +50,7 @@ class ContextoSolicitudContratoService
         return $query->where(fn (Builder $q) => $q
             ->where(fn (Builder $v2) => $v2->whereDoesntHave('solicitudContrato')->whereIn('unidad_organizacional_id', $unidadesV2))
             ->orWhereHas('solicitudContrato', fn (Builder $v3) => $v3
-                ->whereIn('unidad_solicitante_id', $idsV3)
-                ->whereIn('unidad_origen_id', $idsV3)
-                ->whereIn('unidad_destino_id', $idsV3)));
+                ->whereIn('unidad_solicitante_id', $idsV3)));
     }
 
     public function prepararTransitoria(array $datos, User $actor, string|\DateTimeInterface $fecha): array
@@ -85,7 +79,7 @@ class ContextoSolicitudContratoService
             if (! $unidad instanceof UnidadOrganizacional || ! $unidad->activo) {
                 throw ValidationException::withMessages([$campo => 'La unidad debe existir y estar activa.']);
             }
-            if (! $this->accesos->tieneAcceso($actor, $unidad, $fecha)) {
+            if ($campo === 'unidad_solicitante_id' && ! $this->accesos->tieneAcceso($actor, $unidad, $fecha)) {
                 throw new AuthorizationException("No está autorizado para utilizar la unidad indicada en {$campo}.");
             }
         }

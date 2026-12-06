@@ -14,6 +14,7 @@
     $unidadInicial = (string) old($legacy ? 'unidad_organizacional_id' : 'unidad_origen_id', $solicitudContrato?->unidad_origen_id ?? $tramite?->unidad_organizacional_id ?? '');
     $funcionarioInicial = (string) old('funcionario_id', $detalle?->funcionario_id ?? '');
     $fechaFuncionarioInicial = old('fecha_funcionario_desde', $detalle?->fecha_funcionario_desde?->toDateString() ?? '');
+    $solicitanteInicial = (string) ($solicitanteFija ? $solicitudContrato?->unidad_solicitante_id : old('unidad_solicitante_id', $solicitudContrato?->unidad_solicitante_id ?? ''));
     $funcionariosIniciales = $funcionarios->map(function ($persona) {
         $vinculo = $persona->vinculosDotacion->first();
 
@@ -35,6 +36,9 @@
     class="space-y-4 rounded-xl bg-white p-6 shadow"
     x-data="{
         unidadId: @js($unidadInicial),
+        solicitanteId: @js($solicitanteInicial),
+        legacy: @js($legacy),
+        buscarFuncionario: '',
         funcionarioId: @js($funcionarioInicial),
         fechaFuncionario: @js($fechaFuncionarioInicial),
         funcionarios: @js($funcionariosIniciales),
@@ -66,6 +70,8 @@
             this.cargando = true
             const url = new URL(@js(route('reemplazos.funcionarios')), window.location.origin)
             url.searchParams.set(@js($legacy ? 'unidad_organizacional_id' : 'unidad_origen_id'), this.unidadId)
+            if (!this.legacy) url.searchParams.set('unidad_solicitante_id', this.solicitanteId)
+            if (this.buscarFuncionario.trim().length >= 3) url.searchParams.set('buscar', this.buscarFuncionario.trim())
             if (this.fechaFuncionario) url.searchParams.set('fecha', this.fechaFuncionario)
 
             try {
@@ -94,12 +100,13 @@
     <h3 class="font-semibold">Antecedentes de la solicitud</h3>
     <label class="block">
         Unidad solicitante
-        <select name="unidad_solicitante_id" class="mt-1 w-full rounded border-gray-300" required>
+        <select name="unidad_solicitante_id" x-model="solicitanteId" class="mt-1 w-full rounded border-gray-300" required @disabled($solicitanteFija)>
             <option value="">Seleccione</option>
             @foreach($unidades as $unidad)
-                <option value="{{ $unidad->id }}" @selected((string) old('unidad_solicitante_id', $solicitudContrato?->unidad_solicitante_id ?? '') === (string) $unidad->id)>{{ $unidad->nombre }}</option>
+                <option value="{{ $unidad->id }}" @selected($solicitanteInicial === (string) $unidad->id)>{{ $unidad->nombre }}</option>
             @endforeach
         </select>
+        @if($solicitanteFija)<input type="hidden" name="unidad_solicitante_id" value="{{ $solicitudContrato->unidad_solicitante_id }}"><p class="mt-1 text-xs text-gray-500">Fija después del primer envío.</p>@endif
         <x-input-error :messages="$errors->get('unidad_solicitante_id')" class="mt-1" />
     </label>
     @endunless
@@ -109,7 +116,7 @@
         {{ $legacy ? 'Unidad' : 'Unidad de dotación del funcionario a reemplazar' }}
         <select name="{{ $legacy ? 'unidad_organizacional_id' : 'unidad_origen_id' }}" x-model="unidadId" x-on:change="cargarFuncionarios()" class="mt-1 w-full rounded border-gray-300" required>
             <option value="">Seleccione</option>
-            @foreach($unidades as $unidad)
+            @foreach($unidadesRelacionadas as $unidad)
                 <option value="{{ $unidad->id }}">{{ $unidad->nombre }}</option>
             @endforeach
         </select>
@@ -139,6 +146,7 @@
 
     <label class="block">
         Funcionario reemplazado
+        @unless($legacy)<input type="search" x-model="buscarFuncionario" x-on:input.debounce.350ms="if (buscarFuncionario.trim().length === 0 || buscarFuncionario.trim().length >= 3) cargarFuncionarios()" placeholder="Buscar en la unidad de origen (mínimo 3 caracteres)" class="mt-1 w-full rounded border-gray-300">@endunless
         <select name="funcionario_id" x-model="funcionarioId" x-bind:disabled="cargando || ! unidadId" class="mt-1 w-full rounded border-gray-300 disabled:bg-gray-100 disabled:text-gray-500">
             <option value="" x-text="textoOpcion()"></option>
             <template x-for="persona in funcionarios" x-bind:key="persona.id">
@@ -391,7 +399,7 @@
         <label class="block">Unidad donde desempeñará funciones
             <select name="unidad_destino_id" class="mt-1 w-full rounded border-gray-300" required>
                 <option value="">Seleccione</option>
-                @foreach($unidades as $unidad)
+                @foreach($unidadesRelacionadas as $unidad)
                     <option value="{{ $unidad->id }}" @selected((string) old('unidad_destino_id', $solicitudContrato?->unidad_destino_id ?? '') === (string) $unidad->id)>{{ $unidad->nombre }}</option>
                 @endforeach
             </select>

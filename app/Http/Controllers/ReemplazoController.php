@@ -129,10 +129,17 @@ class ReemplazoController extends Controller
         abort_unless($request->user()->active && $request->user()->can('reemplazos.crear'), 403);
         $unidadId = $request->integer('unidad_origen_id') ?: $request->integer('unidad_organizacional_id');
         $unidad = UnidadOrganizacional::query()->findOrFail($unidadId);
-        $autorizadas = $request->filled('unidad_origen_id')
-            ? $contexto->unidadesAutorizadas($request->user(), today())
-            : $alcance->unidadesAutorizadas($request->user(), today());
-        abort_unless($autorizadas->contains('id', $unidad->id), 403);
+        if ($request->filled('unidad_origen_id')) {
+            Gate::authorize('crear-reemplazo');
+            $solicitante = UnidadOrganizacional::query()->findOrFail($request->integer('unidad_solicitante_id'));
+            abort_unless($unidad->activo && $contexto->unidadesAutorizadas($request->user(), today())->contains('id', $solicitante->id), 403);
+        } else {
+            abort_unless($alcance->unidadesAutorizadas($request->user(), today())->contains('id', $unidad->id), 403);
+        }
+        $buscar = trim((string) $request->query('buscar', ''));
+        if ($buscar !== '' && (mb_strlen($buscar) < 3 || mb_strlen($buscar) > 80 || strpbrk($buscar, '%_') !== false)) {
+            return response()->json([]);
+        }
         $fecha = $request->date('fecha')?->toDateString() ?? today()->toDateString();
         $personas = Persona::query()
             ->with(['vinculosDotacion' => fn ($query) => $query
@@ -142,7 +149,8 @@ class ReemplazoController extends Controller
                 ->orderByDesc('vigente_desde')])
             ->where('active', true)
             ->whereHas('vinculosDotacion', fn ($q) => $q->where('unidad_organizacional_id', $unidad->id)->vigentesEn($fecha))
-            ->when($request->filled('buscar'), fn ($q) => $q->buscar($request->string('buscar')))
+            ->when($buscar !== '', fn ($q) => $q->buscar($buscar))
+            ->orderBy('apellido_paterno')->orderBy('nombres')
             ->limit(30)
             ->get()
             ->map(fn ($persona) => $this->funcionarioParaFormulario($persona));
@@ -248,6 +256,8 @@ class ReemplazoController extends Controller
         $unidadesOperativas = $contexto->unidadesAutorizadas($request->user(), today());
         $legacy = $tramite !== null && $tramite->solicitudContrato === null;
         $unidades = $legacy ? app(AlcanceSolicitudReemplazoService::class)->unidadesAutorizadas($request->user(), today()) : $unidadesOperativas;
+        $unidadesRelacionadas = $legacy ? $unidades : UnidadOrganizacional::query()->where('activo', true)->orderBy('nombre')->get();
+        $solicitanteFija = ! $legacy && $tramite?->historial()->where('action_code', 'ENVIAR_A_GESTION_PERSONAS')->exists();
         $seleccionada = (int) old($legacy ? 'unidad_organizacional_id' : 'unidad_origen_id', $tramite?->solicitudContrato?->unidad_origen_id ?? $tramite?->unidad_organizacional_id ?? ($unidades->count() === 1 ? $unidades->first()->id : 0));
         $fechaFuncionario = old('fecha_funcionario_desde', $tramite?->reemplazo?->fecha_funcionario_desde?->toDateString() ?? today()->toDateString());
         $funcionarios = $seleccionada ? Persona::query()
@@ -259,7 +269,21 @@ class ReemplazoController extends Controller
             ->where('active', true)
             ->whereHas('vinculosDotacion', fn ($q) => $q->where('unidad_organizacional_id', $seleccionada)->vigentesEn($fechaFuncionario))
             ->orderBy('apellido_paterno')
+            ->limit(30)
             ->get() : collect();
+        $funcionarioSeleccionadoId = (int) old('funcionario_id', $tramite?->reemplazo?->funcionario_id ?? 0);
+        if ($funcionarioSeleccionadoId > 0 && ! $funcionarios->contains('id', $funcionarioSeleccionadoId)) {
+            $seleccionado = Persona::query()->with(['vinculosDotacion' => fn ($query) => $query
+                ->with(['unidad', 'estamento', 'profesion', 'calidadContractual'])
+                ->where('unidad_organizacional_id', $seleccionada)
+                ->vigentesEn($fechaFuncionario)])
+                ->where('active', true)
+                ->whereHas('vinculosDotacion', fn ($query) => $query->where('unidad_organizacional_id', $seleccionada)->vigentesEn($fechaFuncionario))
+                ->find($funcionarioSeleccionadoId);
+            if ($seleccionado !== null) {
+                $funcionarios->prepend($seleccionado);
+            }
+        }
 
         $personas = $legacy
             ? Persona::query()->with(['vinculosDotacion' => fn ($query) => $query->with(['unidad', 'estamento', 'profesion', 'calidadContractual'])->orderByDesc('vigente_desde')])->where('active', true)->orderBy('apellido_paterno')->limit(200)->get()
@@ -284,7 +308,7 @@ class ReemplazoController extends Controller
             }
         }
 
-        return view('reemplazos.form', ['tramite' => $tramite, 'solicitudContrato' => $tramite?->solicitudContrato, 'respaldos' => $tramite?->solicitudContrato?->respaldosRegistrados()->with('versionActual')->get() ?? collect(), 'legacy' => $legacy, 'detalle' => $tramite?->reemplazo, 'unidades' => $unidades, 'funcionarios' => $funcionarios, 'personas' => $personas, 'estamentos' => Estamento::query()->where('activo', true)->orderBy('nombre')->get(), 'profesiones' => Profesion::query()->where('activo', true)->orderBy('nombre')->get(), 'calidades' => CalidadContractual::query()->where('activo', true)->orderBy('orden')->orderBy('nombre')->get(), 'tipos' => TipoReemplazo::query()->where('activo', true)->orderBy('orden')->get(), 'tiposDocumento' => TipoDocumento::query()->where('active', true)->orderBy('nombre')->get()]);
+        return view('reemplazos.form', ['tramite' => $tramite, 'solicitudContrato' => $tramite?->solicitudContrato, 'respaldos' => $tramite?->solicitudContrato?->respaldosRegistrados()->with('versionActual')->get() ?? collect(), 'legacy' => $legacy, 'detalle' => $tramite?->reemplazo, 'unidades' => $unidades, 'unidadesRelacionadas' => $unidadesRelacionadas, 'solicitanteFija' => $solicitanteFija, 'funcionarios' => $funcionarios, 'personas' => $personas, 'estamentos' => Estamento::query()->where('activo', true)->orderBy('nombre')->get(), 'profesiones' => Profesion::query()->where('activo', true)->orderBy('nombre')->get(), 'calidades' => CalidadContractual::query()->where('activo', true)->orderBy('orden')->orderBy('nombre')->get(), 'tipos' => TipoReemplazo::query()->where('activo', true)->orderBy('orden')->get(), 'tiposDocumento' => TipoDocumento::query()->where('active', true)->orderBy('nombre')->get()]);
     }
 
     private function contexto(SaveBorradorReemplazoRequest $request): array|UnidadOrganizacional

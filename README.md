@@ -267,7 +267,7 @@ Los adjuntos generales aceptan PDF, DOC, DOCX, XLS, XLSX, CSV, JPG y PNG hasta 1
 
 ### Contexto común de solicitud de contrato (Fase 2 V3)
 
-Las solicitudes nuevas del formulario V3 crean `solicitudes_contrato` con modalidad `TRANSITORIA`, unidad solicitante, unidad origen y unidad destino elegidas por separado. `PERMANENTE` está representada en el enum y la tabla, sin ruta ni workflow. `tramites.created_by` sigue siendo el registrador real. La autoridad de la solicitud se obtiene de responsabilidades vigentes de la unidad solicitante, no del registrador ni de campos enviados por el formulario. Cada una de las tres unidades requiere acceso operativo vigente y el permiso `reemplazos.crear`. `tramites.ver_todos` solo da visibilidad; las acciones de revisión, generación y formalización en V2/V3 requieren alcance operativo o el permiso funcional `reemplazos.alcance_global`.
+Las solicitudes nuevas del formulario V3 crean `solicitudes_contrato` con modalidad `TRANSITORIA`, unidad solicitante, unidad origen y unidad destino elegidas por separado. `PERMANENTE` está representada en el enum y la tabla, sin ruta ni workflow. `tramites.created_by` sigue siendo el registrador real. La autoridad de la solicitud se obtiene de responsabilidades vigentes de la unidad solicitante, no del registrador ni de campos enviados por el formulario. P1b exige acceso operativo vigente a la **unidad solicitante** y el permiso `reemplazos.crear`; origen y destino deben estar activos, pero no requieren acceso operativo del Solicitante. Elegirlos no concede acceso administrativo sobre ellos. `tramites.ver_todos` solo da visibilidad; las acciones de revisión, generación y formalización en V2/V3 requieren alcance operativo o el permiso funcional `reemplazos.alcance_global`.
 
 Para el acto de registro se admiten `TITULAR` y `SUBROGANTE`. Si las responsabilidades vigentes identifican a una sola Persona, esa Persona se guarda como autoridad, aunque no tenga cuenta. Cuando hay una única responsabilidad, se conserva su ID; si la misma Persona figura en ambas, el ID de responsabilidad queda nulo y el historial conserva ambos IDs sin escoger prioridad. Si no hay autoridad vigente o las responsabilidades apuntan a personas distintas, se informa un error controlado. La precedencia institucional entre titular y subrogante para este acto continúa por confirmar.
 
@@ -287,15 +287,15 @@ Los tipos sembrados actualmente son `LICENCIA_MEDICA`, `PERMISO`, `LICENCIA_MATE
 
 ### Creación y borrador
 
-Crear requiere `reemplazos.crear`, cuenta activa y acceso operativo a las tres unidades explícitas. La edición y el envío de trámites V2 históricos conservan el alcance funcional sobre su unidad. El borrador se crea transaccionalmente con ULID, código correlativo, estado `BORRADOR`, detalle 1:1 e historial inicial.
+Crear V3 requiere rol `Solicitante`, permiso `reemplazos.crear`, cuenta activa y acceso operativo vigente a la unidad solicitante. La edición y el envío de trámites V2 históricos conservan el alcance funcional sobre su unidad. El borrador se crea transaccionalmente con ULID, código correlativo, estado `BORRADOR`, detalle 1:1 e historial inicial.
 
 El borrador es progresivo. Puede dejar pendientes funcionario, tipo, reemplazante, antecedentes laborales propuestos, periodos y justificación, siempre que los datos parciales informados sean internamente consistentes. Una vez persistido admite adjuntos.
 
 El funcionario se elige entre Personas activas con dotación vigente en la unidad V2 o en la unidad origen V3 en la fecha inicial. El reemplazante puede ser una Persona existente o registrarse por RUT y nombre desde el formulario; esto no le crea cuenta, acceso ni vínculo de dotación.
 
-El borrador puede editarse en `BORRADOR` y `DEVUELTA_PARA_CORRECCION`. Cambiar una unidad vuelve a validar su alcance; cambiar la unidad origen vuelve a validar la dotación del funcionario.
+El borrador puede editarse en `BORRADOR` y `DEVUELTA_PARA_CORRECCION`. Otro Solicitante con permiso y alcance sobre la misma unidad solicitante puede continuarlo, corregirlo y reenviarlo; el creador no determina el acceso. La unidad solicitante puede cambiar durante `BORRADOR`, con nueva validación de alcance y autoridad, y queda fija desde el primer envío, incluso tras una devolución. Origen y destino se vuelven a validar como unidades activas; cambiar origen vuelve a validar la dotación del funcionario.
 
-El formulario V3 agrupa antecedentes de la solicitud, datos del reemplazante y documentos adjuntos. La unidad origen se elige como unidad de dotación del funcionario y se mantiene explícita; la unidad destino funcional se indica con los datos del reemplazante. No se igualan automáticamente con la unidad solicitante. La persona registrada se elige mediante un autocompletado por RUT, nombres o apellidos que muestra la unidad vigente, sin restringirla a la dotación solicitante. El alta de una persona nueva rechaza un RUT duplicado y no crea cuenta ni dotación. Los adjuntos reutilizan almacenamiento privado, descarga autorizada, versionado y anulación lógica.
+El formulario V3 agrupa antecedentes de la solicitud, datos del reemplazante y documentos adjuntos. La unidad origen se elige como unidad de dotación del funcionario y se mantiene explícita; la unidad destino funcional se indica con los datos del reemplazante. No se igualan automáticamente con la unidad solicitante. La búsqueda de funcionarios filtra por unidad origen, fecha y texto, y limita a 30 los resultados iniciales y los de cada consulta. La persona reemplazante registrada se elige mediante un autocompletado por RUT, nombres o apellidos que muestra la unidad vigente, sin restringirla a la dotación solicitante. El alta de una persona nueva rechaza un RUT duplicado y no crea cuenta ni dotación. Los adjuntos reutilizan almacenamiento privado, descarga autorizada, versionado y anulación lógica.
 
 ### Periodos y cobertura
 
@@ -310,7 +310,7 @@ Ambos periodos son inclusivos. El periodo efectivo debe quedar completamente con
 
 Al guardar un borrador se comprueba, según los campos presentes:
 
-- unidad activa y autorizada;
+- unidad solicitante activa y autorizada; origen y destino V3 activos;
 - funcionario activo y con dotación en la unidad al inicio;
 - tipo de reemplazo activo;
 - pares de fechas completos y ordenados;
@@ -369,7 +369,7 @@ EN_REVISION
 | Generar documento | `reemplazos.generar_documento` | Solo desde `LISTA_GENERAR_DOCUMENTO`. |
 | Formalizar | `reemplazos.formalizar` | Solo desde `DOCUMENTO_GENERADO`, con documento generado vigente. |
 
-`tramites.ver_todos` reemplaza el requisito de acceso específico para revisión, generación y formalización. De lo contrario se necesita acceso operativo vigente a la unidad.
+`reemplazos.alcance_global` reemplaza el requisito de acceso específico para revisión, generación y formalización. De lo contrario se necesita acceso operativo vigente a la unidad solicitante V3 o a la unidad del trámite V2. `tramites.ver_todos` solo concede visibilidad.
 
 ### Gestión de Personas
 

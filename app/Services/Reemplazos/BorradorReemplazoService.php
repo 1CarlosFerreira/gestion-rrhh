@@ -67,6 +67,10 @@ class BorradorReemplazoService
             if (! is_array($contexto)) {
                 throw ValidationException::withMessages(['unidad_organizacional_id' => 'Una solicitud V3 requiere sus tres unidades explícitas.']);
             }
+            if ($tramite->historial()->where('action_code', 'ENVIAR_A_GESTION_PERSONAS')->exists()
+                && (int) ($contexto['unidad_solicitante_id'] ?? 0) !== $tramite->solicitudContrato->unidad_solicitante_id) {
+                throw ValidationException::withMessages(['unidad_solicitante_id' => 'La unidad solicitante quedó fija después del primer envío.']);
+            }
             $contexto = $this->contextoSolicitud->prepararTransitoria($contexto, $actor, now());
             $datos = $this->filtrarDatos($datos);
             $this->validarReemplazanteActivo($datos);

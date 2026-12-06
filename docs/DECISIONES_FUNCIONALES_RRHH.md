@@ -1,6 +1,6 @@
 # Decisiones funcionales de Gestión RRHH
 
-**Referencia:** 18-11-2026. **Estado:** consolidación propuesta para aprobación humana. Este documento no autoriza implementación ni reemplaza el README como descripción del código vigente.
+**Referencia inicial:** 18-11-2026. **Actualización P1b:** 06-12-2026. Este documento registra decisiones y su estado; no autoriza nuevas implementaciones ni reemplaza el README como descripción del código vigente.
 
 ## Procedencia y alcance
 
@@ -12,7 +12,7 @@ El responsable humano comunicó y aprobó expresamente en la solicitud de esta e
 |---|---|---|
 | Plataforma | Evolucionar hacia una plataforma institucional de solicitudes; Gestión RRHH es el primer módulo. | Visión futura. Existe el núcleo transversal de trámites, pero no una plataforma con otros módulos funcionales. |
 | Responsabilidades | Solicitante y Jefatura son responsabilidades distintas. | P1a introdujo cambios de rol y autorización para Solicitante en Reemplazos; no acredita por sí sola toda la separación funcional futura. |
-| Alcance | La solicitud exige autorización sobre la unidad solicitante; pueden seleccionarse otras unidades relacionadas sin acceso administrativo a ellas. | El README actual describe validación de acceso operativo a las tres unidades para crear V3. La regla P0-01 requiere adaptación; no se declara implementada. |
+| Alcance | La solicitud exige autorización sobre la unidad solicitante; pueden seleccionarse otras unidades relacionadas sin acceso administrativo a ellas. | P1b lo implementó para V3 transitoria: solo la solicitante exige alcance operativo del Solicitante; origen y destino deben estar activos. |
 | Candidato | El candidato propuesto es opcional; Gestión de Personas puede seleccionarlo administrativamente. Se admite aprobar sin candidato. | V3 permite envío y aprobación sin candidato. La selección administrativa posterior y sus efectos requieren cotejo de alcance y no se declaran implementados íntegramente. |
 | Datos | Conservar separados los datos originales de la solicitud y los datos administrativos de revisión o resultado. | Existen revisión e historial; la separación integral del resultado final V3 sigue pendiente. |
 | Correcciones | Permitir devolución, corrección y reenvío con trazabilidad; conservar versiones históricas de solicitudes. | V2 tiene ciclos de devolución y reenvío e historial. Hay versiones de respaldos y adjuntos. No consta un versionado integral de la solicitud V3 ni la devolución posterior a aprobación. |
@@ -24,10 +24,10 @@ El responsable humano comunicó y aprobó expresamente en la solicitud de esta e
 
 | ID | Decisión humana aprobada | Implementación existente o límite |
 |---|---|---|
-| P0-01 | El Solicitante requiere autorización sobre la unidad solicitante y puede seleccionar otras unidades relacionadas sin acceso administrativo a ellas. | Pendiente de integrar: el flujo V3 actual exige acceso operativo a las tres unidades. |
+| P0-01 | El Solicitante requiere autorización sobre la unidad solicitante y puede seleccionar otras unidades relacionadas sin acceso administrativo a ellas. | Implementada para el contexto V3 transitorio en P1b; origen y destino activos no conceden acceso administrativo. |
 | P0-02 | Gestión de Personas puede seleccionar un candidato distinto, conservando la propuesta original y registrando el motivo. | La corrección administrativa de antecedentes del candidato existe en revisión; no se acredita la sustitución completa de candidato con preservación de propuesta y motivo. |
 | P0-03 | El Solicitante puede corregir todos los antecedentes de su competencia cuando la solicitud está devuelta; cada reenvío conserva una versión histórica. | Existen devolución, corrección, reenvío e historial. El versionado integral de la solicitud por reenvío sigue pendiente. |
-| P0-04 | Cualquier Solicitante autorizado de la misma unidad puede continuar una solicitud. | Requiere verificar y completar la autorización por unidad; no se atribuye implementación integral. |
+| P0-04 | Cualquier Solicitante autorizado de la misma unidad puede continuar una solicitud. | P1b permite abrir, editar y reenviar borradores o devoluciones V3 por otro Solicitante autorizado en la unidad solicitante. |
 | P0-05 | Gestión de Personas puede revisar y tramitar todas las solicitudes de reemplazo del establecimiento. | Existe revisión con permisos y alcance; la cobertura global completa de esta regla debe verificarse y, si corresponde, adaptarse. |
 | P0-06 | Una solicitud aprobada no admite edición normal; cambios posteriores requieren rectificación o anulación controlada. | La aprobación V3 compromete antecedentes. La rectificación o anulación posterior al documento permanece pendiente. |
 | P0-07 | Gestión de Personas puede seleccionar candidato antes de aprobar o incorporarlo después de una aprobación sin candidato. | V3 admite aprobar sin candidato; la incorporación administrativa posterior no se declara implementada. |
@@ -36,11 +36,11 @@ El responsable humano comunicó y aprobó expresamente en la solicitud de esta e
 
 | ID | Decisión humana aprobada | Implementación existente o límite |
 |---|---|---|
-| P1-01 | La unidad solicitante puede cambiarse durante el borrador y queda fija después del primer envío. | El borrador V3 permite editar unidades con revalidación; la inmovilidad después del primer envío requiere verificación o adaptación. |
+| P1-01 | La unidad solicitante puede cambiarse durante el borrador y queda fija después del primer envío. | Implementada en P1b con comprobación backend e historial del primer envío, incluso tras devolución. |
 | P1-02 | El rol Solicitante es obligatorio para futuras operaciones de creación, edición y reenvío V2/V3, preservando el historial anterior. | P1a implementó cambios de rol y autorización en Reemplazos. No se infiere que todo el alcance futuro P1 esté terminado. |
-| P1-03 | La búsqueda de funcionarios debe ser contextual, limitada y mostrar solo datos indispensables. | Existe búsqueda en el formulario; esta decisión específica requiere verificación o adaptación. |
+| P1-03 | La búsqueda de funcionarios debe ser contextual, limitada y mostrar solo datos indispensables. | P1b filtra por unidad origen, fecha y texto, con límite de 30 resultados. La reducción visual adicional de antecedentes está pendiente de UX-A/UX-B. |
 
-Estas matrices son decisiones funcionales comunicadas y aprobadas por el responsable, no criterios de aceptación técnica ni autorización de implementación. P1a es la única subfase P1 aquí identificada como implementada; P1b, P1c, P2, P3 y P4 permanecen pendientes.
+Estas matrices son decisiones funcionales comunicadas y aprobadas por el responsable, no autorizaciones de implementación. P1a y P1b están implementadas; el responsable confirmó la validación manual de P1b. P1c, P2, P3 y P4 permanecen pendientes.
 
 ## Aspectos abiertos
 
