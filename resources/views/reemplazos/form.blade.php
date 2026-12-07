@@ -1,5 +1,13 @@
-<x-app-layout><x-slot name="header"><div class="flex items-center justify-between"><div><h2 class="text-xl font-semibold">{{ $tramite ? $tramite->codigo : 'Nueva Solicitud de Reemplazo' }}</h2><p class="text-sm text-gray-500">Estado: {{ $tramite?->estadoTramite?->nombre ?? 'Borrador' }} @if($tramite) · {{ $tramite->unidadOrganizacional->nombre }} @endif · {{ $legacy ? 'Histórica V2' : 'Transitoria V3' }}</p></div><div class="text-right"><div class="flex gap-3"><button type="submit" form="reemplazo-form" class="rounded bg-brand-primary px-4 py-2 text-sm font-semibold text-white">{{ $tramite?->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Guardar cambios' : 'Guardar borrador' }}</button>@if($tramite)<button type="submit" form="reemplazo-form" formaction="{{ route('reemplazos.send',$tramite) }}" class="rounded bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{{ $tramite->estadoTramite->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Reenviar a Gestión de Personas' : 'Enviar a Gestión de Personas' }}</button>@endif</div>@if($tramite)<p class="mt-1 text-xs text-gray-500">Al enviar se guardan los cambios actuales y luego se validan los antecedentes.</p>@endif</div></div></x-slot>
-<div class="py-10"><div class="mx-auto max-w-7xl px-4">@if(session('status'))<div class="mb-4 rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</div>@endif @if($errors->any())<div class="mb-4 rounded bg-red-50 p-3 text-red-800"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+<x-app-layout><x-slot name="header">
+    @unless($legacy)
+        <nav aria-label="Ruta de navegación" class="mb-2 text-sm text-gray-500"><a href="{{ route('dashboard') }}" class="hover:text-brand-primary-dark">Mis trámites</a><span aria-hidden="true" class="mx-2">/</span><span>{{ $tramite ? 'Editar solicitud' : 'Nueva solicitud' }}</span></nav>
+        <h2 class="text-xl font-semibold text-gray-950">{{ $tramite ? 'Editar Solicitud de Reemplazo' : 'Nueva Solicitud de Reemplazo' }}</h2>
+        <p class="mt-1 text-sm text-gray-600">Complete los antecedentes de la solicitud transitoria y guarde el borrador para continuar.</p>
+    @else
+        <div class="flex items-center justify-between"><div><h2 class="text-xl font-semibold">{{ $tramite->codigo }}</h2><p class="text-sm text-gray-500">Estado: {{ $tramite->estadoTramite?->nombre }} · {{ $tramite->unidadOrganizacional->nombre }} · Histórica V2</p></div><div class="text-right"><div class="flex gap-3"><button type="submit" form="reemplazo-form" class="rounded bg-brand-primary px-4 py-2 text-sm font-semibold text-white">{{ $tramite->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Guardar cambios' : 'Guardar borrador' }}</button><button type="submit" form="reemplazo-form" formaction="{{ route('reemplazos.send',$tramite) }}" class="rounded bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{{ $tramite->estadoTramite->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Reenviar a Gestión de Personas' : 'Enviar a Gestión de Personas' }}</button></div></div></div>
+    @endunless
+</x-slot>
+<div class="py-8 sm:py-10"><div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">@if(session('status'))<div class="mb-4 rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</div>@endif @if($errors->any())<div class="mb-4 rounded bg-red-50 p-3 text-red-800"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @if($tramite)
     <form id="adjunto-form" method="POST" enctype="multipart/form-data" action="{{ route('reemplazos.adjuntos.store', $tramite) }}">@csrf</form>
     @foreach($tramite->adjuntos as $adjunto)
@@ -9,7 +17,7 @@
         @endif
     @endforeach
 @endif
-<form id="reemplazo-form" method="POST" action="{{ $tramite ? route('reemplazos.update',$tramite) : route('reemplazos.store') }}" class="grid gap-5 lg:grid-cols-2">@csrf @if($tramite)@method('PUT')@endif
+<form id="reemplazo-form" method="POST" action="{{ $tramite ? route('reemplazos.update',$tramite) : route('reemplazos.store') }}" class="grid items-start gap-5 {{ $legacy ? 'lg:grid-cols-2' : 'lg:grid-cols-[minmax(0,1fr)_17rem]' }}">@csrf @if($tramite)@method('PUT')@endif
 @php
     $unidadInicial = (string) old($legacy ? 'unidad_organizacional_id' : 'unidad_origen_id', $solicitudContrato?->unidad_origen_id ?? $tramite?->unidad_organizacional_id ?? '');
     $funcionarioInicial = (string) old('funcionario_id', $detalle?->funcionario_id ?? '');
@@ -32,8 +40,8 @@
         ];
     })->values();
 @endphp
-<section
-    class="space-y-4 rounded-xl bg-white p-6 shadow"
+<div
+    class="space-y-5 {{ $legacy ? '' : 'lg:col-start-1' }}"
     x-data="{
         unidadId: @js($unidadInicial),
         solicitanteId: @js($solicitanteInicial),
@@ -96,8 +104,9 @@
     }"
     x-init="$nextTick(() => funcionarioId = @js($funcionarioInicial))"
 >
+    <section class="space-y-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 sm:p-6">
     @unless($legacy)
-    <h3 class="font-semibold">Antecedentes de la solicitud</h3>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-brand-primary">01 · Contexto</p><h3 class="mt-1 text-lg font-semibold text-gray-950">Contexto de la solicitud</h3></div>
     <label class="block">
         Unidad solicitante
         <select name="unidad_solicitante_id" x-model="solicitanteId" class="mt-1 w-full rounded border-gray-300" required @disabled($solicitanteFija)>
@@ -111,7 +120,6 @@
     </label>
     @endunless
     @if($legacy)<h3 class="font-semibold">Origen del reemplazo</h3>@endif
-    @unless($legacy)<fieldset class="space-y-3 rounded-lg border border-gray-200 p-4"><legend class="px-1 text-sm font-semibold text-gray-800">Funcionario a reemplazar</legend>@endunless
     <label class="block">
         {{ $legacy ? 'Unidad' : 'Unidad de dotación del funcionario a reemplazar' }}
         <select name="{{ $legacy ? 'unidad_organizacional_id' : 'unidad_origen_id' }}" x-model="unidadId" x-on:change="cargarFuncionarios()" class="mt-1 w-full rounded border-gray-300" required>
@@ -122,28 +130,23 @@
         </select>
         <x-input-error :messages="$errors->get($legacy ? 'unidad_organizacional_id' : 'unidad_origen_id')" class="mt-1" />
     </label>
-
-    <template x-if="funcionarioSeleccionado()?.antecedente_laboral">
-        <div class="rounded-lg border border-gray-200 bg-gray-50/70 px-4 py-3">
-            <div class="flex items-start justify-between gap-3">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Ficha laboral vigente</p>
-                    <p class="mt-0.5 text-sm font-semibold text-gray-900" x-text="funcionarioSeleccionado().nombre"></p>
-                    <p class="font-mono text-xs text-gray-500" x-text="funcionarioSeleccionado().rut"></p>
-                </div>
-                <span class="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-medium text-gray-600">Solo informativo</span>
-            </div>
-            <dl class="mt-3 grid gap-x-4 gap-y-2 border-t border-gray-200 pt-3 text-xs sm:grid-cols-2">
-                <div><dt class="text-gray-500">Estamento</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.estamento || 'No informado'"></dd></div>
-                <div><dt class="text-gray-500">Profesión</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.profesion || 'No informada'"></dd></div>
-                <div><dt class="text-gray-500">Calidad contractual</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.calidad_contractual || 'No informada'"></dd></div>
-                <div><dt class="text-gray-500">Cargo / función</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.cargo_funcion || 'No informado'"></dd></div>
-                <div class="sm:col-span-2"><dt class="text-gray-500">Unidad</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.unidad || 'No informada'"></dd></div>
-            </dl>
-        </div>
-    </template>
-    <p class="text-xs text-gray-500">La unidad origen identifica la dotación del funcionario. Puede ser distinta de la unidad solicitante y del destino funcional. La lista se actualiza según esa unidad y la fecha inicial.</p>
-
+    @unless($legacy)
+        <label class="block">Unidad donde desempeñará funciones
+            <select name="unidad_destino_id" class="mt-1 w-full rounded border-gray-300" required>
+                <option value="">Seleccione</option>
+                @foreach($unidadesRelacionadas as $unidad)
+                    <option value="{{ $unidad->id }}" @selected((string) old('unidad_destino_id', $solicitudContrato?->unidad_destino_id ?? '') === (string) $unidad->id)>{{ $unidad->nombre }}</option>
+                @endforeach
+            </select>
+            <x-input-error :messages="$errors->get('unidad_destino_id')" class="mt-1" />
+        </label>
+    @endunless
+    </section>
+    <section class="space-y-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 sm:p-6">
+    @unless($legacy)<div><p class="text-xs font-semibold uppercase tracking-wide text-brand-primary">02 · Antecedentes principales</p><h3 class="mt-1 text-lg font-semibold text-gray-950">Funcionario a reemplazar</h3></div>@endunless
+    <label class="block">Tipo de reemplazo<select name="tipo_reemplazo_id" class="mt-1 w-full rounded border-gray-300"><option value="">Pendiente</option>@foreach($tipos as $tipo)<option value="{{ $tipo->id }}" @selected(old('tipo_reemplazo_id',$detalle?->tipo_reemplazo_id)==$tipo->id)>{{ $tipo->nombre }}</option>@endforeach</select><x-input-error :messages="$errors->get('tipo_reemplazo_id')" class="mt-1" /></label>
+    <h4 class="font-medium">Período de ausencia del funcionario</h4><div class="grid grid-cols-2 gap-3"><label>Desde<x-text-input type="date" class="mt-1 w-full" name="fecha_funcionario_desde" x-model="fechaFuncionario" x-on:change="if (unidadId) cargarFuncionarios()" value="{{ $fechaFuncionarioInicial }}"/><x-input-error :messages="$errors->get('fecha_funcionario_desde')" class="mt-1" /></label><label>Hasta<x-text-input type="date" class="mt-1 w-full" name="fecha_funcionario_hasta" value="{{ old('fecha_funcionario_hasta',$detalle?->fecha_funcionario_hasta?->toDateString()) }}"/><x-input-error :messages="$errors->get('fecha_funcionario_hasta')" class="mt-1" /></label></div>
+    @unless($legacy)<p class="text-xs text-gray-500">La búsqueda muestra funcionarios con dotación en la unidad origen para la fecha inicial.</p>@endunless
     <label class="block">
         Funcionario reemplazado
         @unless($legacy)<input type="search" x-model="buscarFuncionario" x-on:input.debounce.350ms="if (buscarFuncionario.trim().length === 0 || buscarFuncionario.trim().length >= 3) cargarFuncionarios()" placeholder="Buscar en la unidad de origen (mínimo 3 caracteres)" class="mt-1 w-full rounded border-gray-300">@endunless
@@ -155,11 +158,32 @@
         </select>
         <x-input-error :messages="$errors->get('funcionario_id')" class="mt-1" />
     </label>
-    @unless($legacy)</fieldset>@endunless
-
-    <label class="block">Tipo de reemplazo<select name="tipo_reemplazo_id" class="mt-1 w-full rounded border-gray-300"><option value="">Pendiente</option>@foreach($tipos as $tipo)<option value="{{ $tipo->id }}" @selected(old('tipo_reemplazo_id',$detalle?->tipo_reemplazo_id)==$tipo->id)>{{ $tipo->nombre }}</option>@endforeach</select><x-input-error :messages="$errors->get('tipo_reemplazo_id')" class="mt-1" /></label><h4 class="font-medium">Período de ausencia del funcionario</h4><div class="grid grid-cols-2 gap-3"><label>Desde<x-text-input type="date" class="mt-1 w-full" name="fecha_funcionario_desde" x-model="fechaFuncionario" x-on:change="if (unidadId) cargarFuncionarios()" value="{{ $fechaFuncionarioInicial }}"/><x-input-error :messages="$errors->get('fecha_funcionario_desde')" class="mt-1" /></label><label>Hasta<x-text-input type="date" class="mt-1 w-full" name="fecha_funcionario_hasta" value="{{ old('fecha_funcionario_hasta',$detalle?->fecha_funcionario_hasta?->toDateString()) }}"/><x-input-error :messages="$errors->get('fecha_funcionario_hasta')" class="mt-1" /></label></div>
+    <template x-if="funcionarioSeleccionado()?.antecedente_laboral">
+        <div class="rounded-lg border border-gray-200 bg-gray-50/70 px-4 py-3">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Ficha laboral vigente</p>
+                    <p class="mt-0.5 text-sm font-semibold text-gray-900" x-text="funcionarioSeleccionado().nombre"></p>
+                    <p class="font-mono text-xs text-gray-500" x-text="funcionarioSeleccionado().rut"></p>
+                </div>
+                <span class="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-medium text-gray-600">Solo informativo</span>
+            </div>
+            @if($legacy)
+                <dl class="mt-3 grid gap-x-4 gap-y-2 border-t border-gray-200 pt-3 text-xs sm:grid-cols-2">
+                    <div><dt class="text-gray-500">Estamento</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.estamento || 'No informado'"></dd></div>
+                    <div><dt class="text-gray-500">Profesión</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.profesion || 'No informada'"></dd></div>
+                    <div><dt class="text-gray-500">Calidad contractual</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.calidad_contractual || 'No informada'"></dd></div>
+                    <div><dt class="text-gray-500">Cargo / función</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.cargo_funcion || 'No informado'"></dd></div>
+                    <div class="sm:col-span-2"><dt class="text-gray-500">Unidad</dt><dd class="mt-0.5 font-medium text-gray-800" x-text="funcionarioSeleccionado().antecedente_laboral.unidad || 'No informada'"></dd></div>
+                </dl>
+            @else
+                <p class="mt-2 text-xs text-gray-600"><span x-text="funcionarioSeleccionado().antecedente_laboral.cargo_funcion || 'Cargo no informado'"></span><span aria-hidden="true"> · </span><span x-text="funcionarioSeleccionado().antecedente_laboral.unidad || 'Unidad no informada'"></span></p>
+            @endif
+        </div>
+    </template>
     <label class="block">Justificación<textarea name="justificacion" rows="5" class="mt-1 w-full rounded border-gray-300" placeholder="Puede completarse progresivamente">{{ old('justificacion',$detalle?->justificacion) }}</textarea><x-input-error :messages="$errors->get('justificacion')" class="mt-1" /></label>
-</section>
+    </section>
+</div>
 @php
     $antecedentesPorPersona = $personas->mapWithKeys(fn ($persona) => [(string) $persona->id => $persona->vinculosDotacion->map(fn ($vinculo) => [
         'id' => (string) $vinculo->id,
@@ -187,7 +211,7 @@
         || ($modoSolicitado === null && (filled(old('nuevo_reemplazante_rut')) || filled(old('nuevo_reemplazante_nombres'))))
         ? 'nuevo' : 'existente';
 @endphp
-<section class="space-y-4 rounded-xl bg-white p-6 shadow" x-data="{
+<section class="space-y-5 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 sm:p-6 {{ $legacy ? '' : 'lg:col-start-1' }}" x-data="{
     legacy: @js($legacy),
     modo: @js($modoReemplazanteInicial),
     personaId: @js((string) old('reemplazante_id', $detalle?->reemplazante_id ?? '')),
@@ -313,7 +337,7 @@
     }
 }" x-init="seleccionada = opcionesBase.find((persona) => persona.id === personaId) || null; if (personaId && !seleccionada) personaId = ''; if (!legacy && modo === 'existente' && !personaId && buscar) buscarPersona()">
     <div class="flex items-center justify-between gap-3">
-        <h3 class="font-semibold">{{ $legacy ? 'Reemplazante' : 'Datos del Reemplazante' }} {{ $legacy ? '' : '(opcional en V3)' }}</h3>
+        <div>@unless($legacy)<p class="text-xs font-semibold uppercase tracking-wide text-brand-primary">03 · Propuesta opcional</p>@endunless<h3 class="mt-1 text-lg font-semibold text-gray-950">{{ $legacy ? 'Reemplazante' : 'Datos del Reemplazante' }}</h3></div>
         @if($legacy)
             <button type="button" x-on:click="iniciarNueva()" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:border-brand-primary/40 hover:text-brand-primary-dark" x-bind:aria-expanded="nuevoAbierto">
                 <span aria-hidden="true">+</span> Nuevo reemplazante
@@ -395,18 +419,7 @@
     <div @if($legacy) x-show="nuevoAbierto" @endif class="border-y border-gray-200 bg-gray-50/60 px-3 py-3"><p class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-600">Registrar nuevo reemplazante</p><div class="grid gap-3"><label class="text-sm">RUT<x-text-input name="nuevo_reemplazante_rut" x-model="rutNuevo" x-on:blur="comprobarRutNuevo()" x-bind:disabled="!legacy && modo !== 'nuevo'" value="{{ old('nuevo_reemplazante_rut') }}" placeholder="RUT"/><x-input-error :messages="$errors->get('nuevo_reemplazante_rut')" class="mt-1" /><span x-show="mensajeRut" x-text="mensajeRut" class="mt-1 block text-xs text-gray-600"></span></label><label class="text-sm">Nombres<x-text-input name="nuevo_reemplazante_nombres" x-model="nombresNuevos" x-bind:disabled="!legacy && modo !== 'nuevo'" value="{{ old('nuevo_reemplazante_nombres') }}" placeholder="Nombres"/><x-input-error :messages="$errors->get('nuevo_reemplazante_nombres')" class="mt-1" /></label><div class="grid grid-cols-2 gap-2"><label class="text-sm">Apellido paterno<x-text-input name="nuevo_reemplazante_apellido_paterno" x-model="apellidoPaternoNuevo" x-bind:disabled="!legacy && modo !== 'nuevo'" value="{{ old('nuevo_reemplazante_apellido_paterno') }}" placeholder="Apellido paterno"/></label><label class="text-sm">Apellido materno<x-text-input name="nuevo_reemplazante_apellido_materno" x-model="apellidoMaternoNuevo" x-bind:disabled="!legacy && modo !== 'nuevo'" value="{{ old('nuevo_reemplazante_apellido_materno') }}" placeholder="Apellido materno"/></label></div></div></div>
     @unless($legacy)</div>@endunless
     @if($legacy)<div class="flex justify-center text-gray-300" aria-hidden="true">↓</div>@endif
-    @unless($legacy)
-        <label class="block">Unidad donde desempeñará funciones
-            <select name="unidad_destino_id" class="mt-1 w-full rounded border-gray-300" required>
-                <option value="">Seleccione</option>
-                @foreach($unidadesRelacionadas as $unidad)
-                    <option value="{{ $unidad->id }}" @selected((string) old('unidad_destino_id', $solicitudContrato?->unidad_destino_id ?? '') === (string) $unidad->id)>{{ $unidad->nombre }}</option>
-                @endforeach
-            </select>
-            <x-input-error :messages="$errors->get('unidad_destino_id')" class="mt-1" />
-        </label>
-    @endunless
-    <fieldset class="grid gap-3 sm:grid-cols-2">
+    <fieldset class="grid gap-3 border-t border-gray-100 pt-4 sm:grid-cols-2">
         <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-700">Antecedentes para este reemplazo</legend>
         <label class="text-sm">Estamento *<select name="reemplazante_estamento_id" x-model="estamentoId" class="mt-1 w-full rounded border-gray-300"><option value="">Pendiente</option>@foreach($estamentos as $estamento)<option value="{{ $estamento->id }}">{{ $estamento->nombre }}</option>@endforeach</select><x-input-error :messages="$errors->get('reemplazante_estamento_id')" class="mt-1" /></label>
         <label class="text-sm">Profesión<select name="reemplazante_profesion_id" x-model="profesionId" class="mt-1 w-full rounded border-gray-300"><option value="">No corresponde / pendiente</option>@foreach($profesiones as $profesion)<option value="{{ $profesion->id }}">{{ $profesion->nombre }}</option>@endforeach</select><x-input-error :messages="$errors->get('reemplazante_profesion_id')" class="mt-1" /></label>
@@ -416,8 +429,14 @@
     </fieldset>
     <h4 class="font-medium">Período efectivo del reemplazante</h4><div class="grid grid-cols-2 gap-3"><label>Desde<x-text-input type="date" class="mt-1 w-full" name="fecha_reemplazante_desde" value="{{ old('fecha_reemplazante_desde',$detalle?->fecha_reemplazante_desde?->toDateString()) }}"/><x-input-error :messages="$errors->get('fecha_reemplazante_desde')" class="mt-1" /></label><label>Hasta<x-text-input type="date" class="mt-1 w-full" name="fecha_reemplazante_hasta" value="{{ old('fecha_reemplazante_hasta',$detalle?->fecha_reemplazante_hasta?->toDateString()) }}"/><x-input-error :messages="$errors->get('fecha_reemplazante_hasta')" class="mt-1" /></label></div>@if($detalle && $detalle->diasFuncionario() > 0)<div class="rounded bg-slate-50 p-3 text-sm"><p>Período funcionario: {{ $detalle->diasFuncionario() }} días calendario</p><p>Período reemplazante: {{ $detalle->diasReemplazante() }} días calendario</p><p>Días sin cobertura: {{ $detalle->diasSinCobertura() }}</p>@if($detalle->coberturaParcial())<p class="mt-2 rounded bg-amber-50 p-2 text-amber-800">El reemplazante cubrirá {{ $detalle->diasReemplazante() }} de los {{ $detalle->diasFuncionario() }} días del período solicitado. Quedarán {{ $detalle->diasSinCobertura() }} días sin cobertura.</p>@endif</div>@endif
 </section>
+@unless($legacy)
+<details class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200 lg:col-start-1" @if($errors->has('archivo') || $errors->has('tipo_documento_id')) open @endif>
+    <summary class="cursor-pointer px-5 py-4 font-semibold text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary sm:px-6">04 · Antecedentes adicionales <span class="ml-2 text-xs font-normal text-gray-500">Documentos adjuntos opcionales</span></summary>
+    <div class="border-t border-gray-100 px-5 pb-5 pt-4 sm:px-6">
+@else
 <section class="rounded-xl bg-white p-6 shadow lg:col-span-2">
     <h3 class="mb-3 font-semibold">Documentos adjuntos</h3>
+@endunless
     @if(!$tramite)
         <p class="text-sm text-gray-500">Guarde primero el borrador para habilitar adjuntos.</p>
     @else
@@ -451,12 +470,37 @@
             @endforelse
         </div>
     @endif
-</section>
+@unless($legacy)</div></details>@else</section>@endunless
+@unless($legacy)
+    <aside aria-label="Resumen de la solicitud" class="rounded-xl bg-slate-50 p-5 ring-1 ring-slate-200 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:self-start">
+        <h3 class="text-sm font-semibold text-gray-900">Resumen de la solicitud</h3>
+        <p class="mt-1 text-xs text-gray-600">{{ $tramite ? 'Últimos datos guardados. Los cambios del formulario aparecerán después de guardar.' : 'Aún no hay datos guardados.' }}</p>
+        <dl class="mt-4 space-y-3 text-sm">
+            <div><dt class="text-xs text-gray-500">Unidad solicitante</dt><dd class="font-medium text-gray-900">{{ $tramite?->solicitudContrato?->unidadSolicitante?->nombre ?? 'Pendiente de guardar' }}</dd></div>
+            <div><dt class="text-xs text-gray-500">Unidad de origen</dt><dd class="font-medium text-gray-900">{{ $tramite?->solicitudContrato?->unidadOrigen?->nombre ?? 'Pendiente de guardar' }}</dd></div>
+            <div><dt class="text-xs text-gray-500">Unidad de destino</dt><dd class="font-medium text-gray-900">{{ $tramite?->solicitudContrato?->unidadDestino?->nombre ?? 'Pendiente de guardar' }}</dd></div>
+            <div><dt class="text-xs text-gray-500">Funcionario</dt><dd class="font-medium text-gray-900">{{ $detalle?->funcionario?->nombre_completo ?? 'Pendiente de guardar' }}</dd></div>
+            <div><dt class="text-xs text-gray-500">Motivo</dt><dd class="font-medium text-gray-900">{{ $detalle?->tipoReemplazo?->nombre ?? 'Pendiente de guardar' }}</dd></div>
+            <div><dt class="text-xs text-gray-500">Período de ausencia</dt><dd class="font-medium text-gray-900">{{ $detalle?->fecha_funcionario_desde?->format('d/m/Y') && $detalle?->fecha_funcionario_hasta?->format('d/m/Y') ? $detalle->fecha_funcionario_desde->format('d/m/Y').' — '.$detalle->fecha_funcionario_hasta->format('d/m/Y') : 'Pendiente de guardar' }}</dd></div>
+            @if($detalle?->reemplazante_id)
+                <div><dt class="text-xs text-gray-500">Candidato</dt><dd class="font-medium text-gray-900">{{ $detalle->reemplazante?->nombre_completo }}</dd></div>
+                <div><dt class="text-xs text-gray-500">Cobertura</dt><dd class="font-medium text-gray-900">{{ $detalle->fecha_reemplazante_desde?->format('d/m/Y') && $detalle->fecha_reemplazante_hasta?->format('d/m/Y') ? $detalle->fecha_reemplazante_desde->format('d/m/Y').' — '.$detalle->fecha_reemplazante_hasta->format('d/m/Y') : 'Pendiente de guardar' }}</dd></div>
+            @endif
+            <div class="border-t border-slate-200 pt-3"><dt class="text-xs text-gray-500">Estado real</dt><dd class="font-semibold text-brand-primary-dark">{{ $tramite?->estadoTramite?->nombre ?? 'Sin trámite guardado' }}</dd></div>
+        </dl>
+    </aside>
+    <div class="flex flex-wrap items-center gap-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200 lg:col-start-1">
+        <a href="{{ route('dashboard') }}" class="rounded-md px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary">Volver a Mis trámites</a>
+        <button type="submit" form="reemplazo-form" class="rounded bg-brand-primary px-4 py-2 text-sm font-semibold text-white">{{ $tramite?->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Guardar cambios' : 'Guardar borrador' }}</button>
+        @if($tramite)<button type="submit" form="reemplazo-form" formaction="{{ route('reemplazos.send', $tramite) }}" class="rounded bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{{ $tramite->estadoTramite->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Reenviar a Gestión de Personas' : 'Enviar a Gestión de Personas' }}</button>@endif
+        @if($tramite)<p class="w-full text-xs text-gray-500">Al enviar se guardan los cambios actuales y luego se validan los antecedentes.</p>@endif
+    </div>
+@endunless
 </form>
 @if($tramite && !$legacy && $tramite->estadoTramite?->codigo === 'BORRADOR')
-    <section class="mt-5 rounded-xl border border-gray-200 bg-white p-6 shadow">
-        <h3 class="font-semibold">Respaldo transitorio</h3>
-        <p class="mt-1 text-sm text-gray-600">Guarde primero el funcionario y sus fechas. Registrar el respaldo no lo compromete ni reserva a una persona.</p>
+    <section class="mt-5 rounded-xl border border-amber-200 bg-white p-5 shadow-sm sm:p-6 lg:mr-72">
+        <h3 class="text-lg font-semibold text-gray-950">Respaldo transitorio para el envío</h3>
+        <p class="mt-1 text-sm text-gray-600">Después de guardar el funcionario y sus fechas, registre un respaldo válido antes de enviar. Se compromete solo durante la aprobación.</p>
         <div class="mt-4 space-y-2 text-sm">
             @forelse($respaldos as $respaldo)
                 <p class="rounded border border-gray-200 bg-gray-50 p-3">{{ $respaldo->public_id }} · {{ $respaldo->versionActual?->fecha_desde?->format('d/m/Y') }} al {{ $respaldo->versionActual?->fecha_hasta?->format('d/m/Y') }} · {{ $respaldo->versionActual?->motivo }}</p>
@@ -467,7 +511,7 @@
         <form method="POST" action="{{ route('reemplazos.respaldo-transitorio.store', $tramite) }}" class="mt-4 grid gap-3 sm:grid-cols-2">
             @csrf
             <label class="text-sm">Motivo del respaldo<input name="motivo" required maxlength="2000" value="{{ old('motivo') }}" class="mt-1 w-full rounded border-gray-300"></label>
-            <label class="text-sm">Referencia externa opcional<input name="referencia_externa" maxlength="200" value="{{ old('referencia_externa') }}" class="mt-1 w-full rounded border-gray-300"></label>
+            <label class="text-sm">Referencia administrativa externa (opcional)<input name="referencia_externa" maxlength="200" value="{{ old('referencia_externa') }}" class="mt-1 w-full rounded border-gray-300"></label>
             <label class="text-sm">Desde<input type="date" name="fecha_desde" required value="{{ old('fecha_desde', $detalle?->fecha_funcionario_desde?->toDateString()) }}" class="mt-1 w-full rounded border-gray-300"></label>
             <label class="text-sm">Hasta<input type="date" name="fecha_hasta" required value="{{ old('fecha_hasta', $detalle?->fecha_funcionario_hasta?->toDateString()) }}" class="mt-1 w-full rounded border-gray-300"></label>
             <div class="sm:col-span-2"><x-primary-button>Registrar respaldo</x-primary-button></div>

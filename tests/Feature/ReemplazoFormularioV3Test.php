@@ -75,7 +75,7 @@ class ReemplazoFormularioV3Test extends TestCase
     {
         $this->actingAs($this->operador)->get(route('reemplazos.create'))
             ->assertOk()
-            ->assertSeeInOrder(['Antecedentes de la solicitud', 'Unidad solicitante', 'Unidad de dotación del funcionario', 'Funcionario reemplazado', 'Tipo de reemplazo', 'Período de ausencia', 'Justificación', 'Datos del Reemplazante', 'Unidad donde desempeñará funciones', 'Documentos adjuntos'])
+            ->assertSeeInOrder(['Contexto de la solicitud', 'Unidad solicitante', 'Unidad de dotación del funcionario', 'Unidad donde desempeñará funciones', 'Funcionario a reemplazar', 'Tipo de reemplazo', 'Período de ausencia', 'Funcionario reemplazado', 'Justificación', 'Datos del Reemplazante', 'Antecedentes adicionales', 'Resumen de la solicitud'])
             ->assertSee('name="unidad_origen_id"', false)
             ->assertSee('name="unidad_destino_id"', false)
             ->assertSee('name="reemplazante_id"', false)
@@ -99,12 +99,37 @@ class ReemplazoFormularioV3Test extends TestCase
         $this->actingAs($this->operador)->get(route('reemplazos.create'))->assertOk()->assertSee('Buscar en la unidad de origen');
     }
 
+    public function test_progressive_layout_keeps_destination_visible_without_candidate_and_forms_separate(): void
+    {
+        $html = $this->actingAs($this->operador)->get(route('reemplazos.create'))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<form id="reemplazo-form"[^>]*>(.*?)</form>~s', $html, $form));
+        $this->assertSame(0, substr_count($form[1], '<form'));
+        $this->assertMatchesRegularExpression('~name="unidad_solicitante_id".*name="unidad_origen_id".*name="unidad_destino_id".*Funcionario a reemplazar~s', $form[1]);
+        $this->assertMatchesRegularExpression('~name="funcionario_id".*Ficha laboral vigente~s', $form[1]);
+        $this->assertMatchesRegularExpression('~<details[^>]*>\s*<summary[^>]*>04 · Antecedentes adicionales~s', $form[1]);
+        $this->assertStringContainsString('Aún no hay datos guardados.', $form[1]);
+        $this->assertStringContainsString('Sin trámite guardado', $form[1]);
+        $this->assertMatchesRegularExpression('~<button type="submit" form="reemplazo-form"[^>]*>Guardar borrador</button>~', $form[1]);
+
+        $this->actingAs($this->operador)->post(route('reemplazos.store'), $this->context())->assertRedirect();
+        $tramite = Tramite::query()->firstOrFail();
+        $edit = $this->actingAs($this->operador)->get(route('reemplazos.edit', $tramite))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<form id="reemplazo-form"[^>]*>(.*?)</form>~s', $edit, $editForm));
+        $this->assertSame(0, substr_count($editForm[1], '<form'));
+        $this->assertStringContainsString('Últimos datos guardados.', $editForm[1]);
+        $this->assertStringContainsString($this->destino->nombre, $editForm[1]);
+        $this->assertStringContainsString('Pendiente de guardar', $editForm[1]);
+        $this->assertMatchesRegularExpression('~<button type="submit" form="reemplazo-form" formaction="'.preg_quote(route('reemplazos.send', $tramite), '~').'"~', $editForm[1]);
+        $this->assertStringContainsString('action="'.route('reemplazos.respaldo-transitorio.store', $tramite).'"', $edit);
+        $this->assertStringNotContainsString(route('reemplazos.respaldo-transitorio.store', $tramite), $editForm[1]);
+    }
+
     public function test_v3_replacement_choice_starts_with_existing_and_keeps_common_fields_below_both_options(): void
     {
         $response = $this->actingAs($this->operador)->get(route('reemplazos.create'));
 
         $response->assertOk()
-            ->assertSeeInOrder(['Tipo de reemplazante', 'Persona existente', 'Nuevo reemplazante', 'panel-reemplazante-existente', 'Buscar persona por RUT, nombres o apellidos', 'Cambiar persona', 'panel-reemplazante-nuevo', 'Registrar nuevo reemplazante', 'Unidad donde desempeñará funciones', 'Antecedentes para este reemplazo', 'Período efectivo del reemplazante'])
+            ->assertSeeInOrder(['Tipo de reemplazante', 'Persona existente', 'Nuevo reemplazante', 'panel-reemplazante-existente', 'Buscar persona por RUT, nombres o apellidos', 'Cambiar persona', 'panel-reemplazante-nuevo', 'Registrar nuevo reemplazante', 'Antecedentes para este reemplazo', 'Período efectivo del reemplazante'])
             ->assertSee('name="modo_reemplazante"', false)
             ->assertSee('name="buscar_reemplazante"', false)
             ->assertSee('name="reemplazante_id" x-bind:value="personaId"', false)
@@ -363,6 +388,12 @@ class ReemplazoFormularioV3Test extends TestCase
         $this->operador->givePermissionTo(['tramites.adjuntos.cargar', 'tramites.adjuntos.descargar', 'tramites.adjuntos.anular']);
         $this->actingAs($this->operador)->post(route('reemplazos.store'), $this->context())->assertRedirect();
         $tramite = Tramite::query()->firstOrFail();
+
+        $this->actingAs($this->operador)->from(route('reemplazos.edit', $tramite))
+            ->post(route('reemplazos.adjuntos.store', $tramite), ['archivo' => UploadedFile::fake()->create('invalido.html', 20, 'text/html')])
+            ->assertSessionHasErrors('archivo');
+        $htmlConError = $this->actingAs($this->operador)->get(route('reemplazos.edit', $tramite))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('~<details[^>]*\bopen\b[^>]*>~', $htmlConError);
 
         $this->actingAs($this->operador)->post(route('reemplazos.adjuntos.store', $tramite), [
             'archivo' => UploadedFile::fake()->create('respaldo-v3.pdf', 20, 'application/pdf'),
