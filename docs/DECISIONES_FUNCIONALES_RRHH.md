@@ -6,6 +6,8 @@
 
 El responsable humano comunicó y aprobó expresamente en la solicitud de esta entrega la correspondencia P0/P1 registrada abajo. El [mapa funcional V3](MAPA_FUNCIONAL_V3.md) aporta contexto de dominio; el [README](../README.md) describe el código vigente. Si una regla nueva difiere de la implementación o de documentación anterior, queda registrada como decisión funcional pendiente de integración, sin atribuirle funcionamiento actual.
 
+La [arquitectura objetivo NEXO Platform v0.1](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) está aprobada y mantiene la prioridad funcional de Reemplazos V3. Define límites y dirección de evolución; no cambia las reglas P0/P1 de este documento ni acredita como terminada la verificación del formulario UX-A/UX-B.
+
 ## Reglas aprobadas comunicadas por el responsable
 
 | Tema | Decisión funcional | Estado respecto del código actual |

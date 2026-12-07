@@ -1,5 +1,20 @@
 # Continuidad de Gestión RRHH
 
+## Nueva entrada de continuidad — arquitectura NEXO Platform v0.1, 07-12-2026
+
+**Trabajo:** NEXO-PLATFORM-ARQ-2026-001 v0.1. **Perfil que entrega:** Arquitecto. **Estado:** arquitectura aprobada por el responsable humano y consolidación documental autorizada; implementación y LB-V3-01 pendientes de autorización separada. La [arquitectura objetivo](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) es la fuente de ADR y dominios; el [README](../README.md) conserva el estado operativo.
+
+La aprobación cubre ADR-S01 a ADR-S09 (**APROBADA ESTRATÉGICAMENTE**), ADR-T01 a ADR-T06 (**APROBADA ARQUITECTÓNICAMENTE**) y COND-01 a COND-03: prioridad Reemplazos V3, verificación previa a refactorizaciones y minimización de datos SIRH. No autoriza migraciones, cambios de código, pruebas con efectos, conexiones externas, commit ni push.
+
+| Elemento comprobado en esta intervención | Resultado y límite |
+|---|---|
+| Git local inicial | Rama `feature/v2-base-limpia`, `HEAD` `13abf2b nuevo formulario`; árbol limpio, sin archivos modificados ni no rastreados. No se consultó el remoto. |
+| UX-A/UX-B | El incremento del formulario V3 y su prueba está incluido en el commit local `13abf2b`. El responsable humano informó que subió esos cambios a GitHub; esta intervención no verificó el estado remoto ni ejecutó pruebas. |
+| Validación pendiente | LB-V3-01 debe verificar el incremento funcional y visual, V2 histórico, autorización, estados y expediente en un entorno de pruebas autorizado. La evidencia anterior de P1b/BUG-001 no valida automáticamente UX-A/UX-B. |
+| Continuidad | Mantener prioridad de V3. Después de LB-V3-01, delimitar la siguiente fase funcional; memorándum/PDF y formalización V3, candidato definitivo, versiones y rectificaciones siguen pendientes de decisiones propias. |
+
+**Riesgos y siguiente responsable:** no presentar la arquitectura objetivo como implementación, ni el commit local como prueba funcional o confirmación remota. El responsable humano debe revisar esta consolidación y autorizar por separado LB-V3-01 con entorno, comandos, efectos y criterios. La entrada histórica siguiente conserva su fecha, base y evidencia originales; sus frases sobre UX-01 describen el estado del 06-12-2026, no el actual.
+
 **Fecha de referencia:** 06-12-2026, America/Santiago. **Estado:** P1b y BUG-001 aceptados funcionalmente por el responsable humano; cierre técnico sujeto a revisión final del diff, commits y push autorizados. UX-01 no se ha iniciado.
 
 ## Base y evidencia

@@ -34,6 +34,10 @@ La arquitectura es un monolito modular Laravel. La tabla `tramites` es la raíz 
 
 Ausencias, permisos administrativos, feriados, licencias médicas, Horas Extraordinarias, SIRH y DocDigital no son módulos funcionales actuales. Sus menciones en documentos institucionales representan contexto o necesidades futuras, no comportamiento disponible en la aplicación.
 
+### Visión NEXO Platform
+
+El responsable humano aprobó NEXO Platform como visión institucional y el monolito modular como arquitectura objetivo. NEXO RRHH continúa como primer módulo funcional y Reemplazos V3 conserva prioridad. La [arquitectura objetivo v0.1](docs/NEXO_PLATFORM_ARQUITECTURA_V0.1.md) registra dominios, decisiones y hoja de ruta; su aprobación no implementa Core, Workflow o Connect como módulos desacoplados, ni habilita SIRH o solicitudes de soporte informático. Este README sigue describiendo el comportamiento real, la instalación y la operación del repositorio.
+
 ## 2. Stack tecnológico
 
 Las versiones se obtienen de las imágenes Docker y los archivos de bloqueo vigentes:
