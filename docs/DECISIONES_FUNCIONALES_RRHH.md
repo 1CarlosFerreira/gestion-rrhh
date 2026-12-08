@@ -2,6 +2,12 @@
 
 **Referencia inicial:** 18-11-2026. **Actualización P1b:** 06-12-2026. Este documento registra decisiones y su estado; no autoriza nuevas implementaciones ni reemplaza el README como descripción del código vigente.
 
+## Registro V3.1, 08-12-2026
+
+Las decisiones humanas **DF-001 a DF-029** y sus reglas complementarias se registran íntegramente en la [especificación funcional canónica NEXO RRHH V3.1](NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md). La ausencia pasa a ser el origen funcional propuesto; respaldo y contratación se distinguen. La estrategia híbrida incremental es una recomendación técnica, no una implementación aprobada. El [README](../README.md) sigue describiendo el código actual y la [arquitectura v0.1](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) mantiene sus ADR.
+
+Las matrices P0/P1 siguientes se conservan como decisiones y evidencia de su fecha. V3.1 las **complementa** en separación de unidades, autorización, trazabilidad y rectificación; **precisa** que una contratación nueva sin candidato no puede enviarse (DF-024), aunque la ausencia sin candidato sí es válida y el V3 histórico permite envío sin candidato. Para el flujo nuevo, la dotación se actualiza tras firma y confirmación (DF-004/025), en vez del alta inmediata V2, y reserva y consumo se separan (DF-002/018), en vez del compromiso actual V3. No se modifican ni reinterpretan registros históricos. La selección administrativa posterior de candidato y las rutas de rectificación quedan pendientes de evaluación detallada. La revisión visual humana UX-A/UX-B continúa pendiente; su alcance debe reevaluarse antes de declararla cerrada.
+
 ## Procedencia y alcance
 
 El responsable humano comunicó y aprobó expresamente en la solicitud de esta entrega la correspondencia P0/P1 registrada abajo. El [mapa funcional V3](MAPA_FUNCIONAL_V3.md) aporta contexto de dominio; el [README](../README.md) describe el código vigente. Si una regla nueva difiere de la implementación o de documentación anterior, queda registrada como decisión funcional pendiente de integración, sin atribuirle funcionamiento actual.

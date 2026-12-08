@@ -1,5 +1,15 @@
 # Continuidad de Gestión RRHH
 
+## Entrada actual — especificación NEXO RRHH V3.1, 08-12-2026
+
+**Trabajo:** V3.1-0. **Perfil:** Arquitecto. **Estado:** consolidación documental preparada, pendiente de revisión y aceptación humana. **Autorización:** mensaje «NEXO RRHH — V3.1-0, Consolidación de especificación funcional», limitado a crear la [especificación funcional canónica](NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) y actualizar referencias en README, este documento y [decisiones funcionales](DECISIONES_FUNCIONALES_RRHH.md). No autoriza implementación, pruebas funcionales, migraciones, commit ni push.
+
+**Base al iniciar:** rama `feature/v2-base-limpia`, HEAD `f6188ce`, árbol limpio. La evaluación de impacto V3.1 recomendó evolución híbrida incremental; DF-001 a DF-029 y las reglas complementarias se consolidan en la especificación nueva, conservando los históricos V2/V3 y la [arquitectura institucional v0.1](NEXO_PLATFORM_ARQUITECTURA_V0.1.md). README mantiene la descripción del código vigente.
+
+**Línea base LB-V3-01 comunicada:** 442 pruebas aprobadas, 2.918 aserciones y 269 archivos conformes con Pint; tres pruebas especiales de concurrencia MySQL no ejecutadas. La validación visual humana de UX-A/UX-B está pendiente y el cambio de alcance exige decidir documentalmente qué partes del formulario actual se conservan o adaptan. Esta fase documental no repite pruebas ni cierra UX-A/UX-B. Las entradas posteriores de este archivo son históricas y mantienen su fecha y alcance originales.
+
+**Siguiente responsable y acción:** responsable humano, revisar V3.1-0 y resolver los bloqueos señalados en la especificación antes de aprobar una fase V3.1-1 con permisos propios. Mantener transferencias de esta fase en conversación; no crear ficha de seguimiento sin autorización para ella.
+
 ## Nueva entrada de continuidad — arquitectura NEXO Platform v0.1, 07-12-2026
 
 **Trabajo:** NEXO-PLATFORM-ARQ-2026-001 v0.1. **Perfil que entrega:** Arquitecto. **Estado:** arquitectura aprobada por el responsable humano y consolidación documental autorizada; implementación y LB-V3-01 pendientes de autorización separada. La [arquitectura objetivo](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) es la fuente de ADR y dominios; el [README](../README.md) conserva el estado operativo.

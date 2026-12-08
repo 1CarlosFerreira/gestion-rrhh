@@ -38,6 +38,8 @@ Ausencias, permisos administrativos, feriados, licencias médicas, Horas Extraor
 
 El responsable humano aprobó NEXO Platform como visión institucional y el monolito modular como arquitectura objetivo. NEXO RRHH continúa como primer módulo funcional y Reemplazos V3 conserva prioridad. La [arquitectura objetivo v0.1](docs/NEXO_PLATFORM_ARQUITECTURA_V0.1.md) registra dominios, decisiones y hoja de ruta; su aprobación no implementa Core, Workflow o Connect como módulos desacoplados, ni habilita SIRH o solicitudes de soporte informático. Este README sigue describiendo el comportamiento real, la instalación y la operación del repositorio.
 
+La [especificación funcional NEXO RRHH V3.1](docs/NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) consolida el objetivo futuro basado en ausencias, respaldos y contrataciones diferenciadas. Es la fuente canónica funcional de V3.1; no describe módulos ya implementados ni modifica los flujos históricos V2/V3 de este README. Su revisión humana y la validación visual de UX-A/UX-B siguen pendientes.
+
 ## 2. Stack tecnológico
 
 Las versiones se obtienen de las imágenes Docker y los archivos de bloqueo vigentes:

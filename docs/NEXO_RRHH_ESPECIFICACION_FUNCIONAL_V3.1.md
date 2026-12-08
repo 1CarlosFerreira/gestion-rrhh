@@ -1,0 +1,109 @@
+# NEXO RRHH V3.1 — especificación funcional
+
+**Trabajo:** V3.1-0. **Estado:** consolidación documental pendiente de revisión humana; no implementada. **Origen de las decisiones DF-001 a DF-029:** instrucción humana «NEXO RRHH — V3.1-0, Consolidación de especificación funcional», 08-12-2026. Esta especificación es la fuente canónica del **objetivo funcional V3.1**. El [README](../README.md) sigue describiendo el comportamiento implementado; la [arquitectura NEXO Platform v0.1](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) conserva la dirección institucional; [decisiones funcionales anteriores](DECISIONES_FUNCIONALES_RRHH.md) y [continuidad](CONTINUIDAD_GESTION_RRHH.md) mantienen su procedencia e historia. La aprobación de decisiones funcionales no autoriza implementarlas.
+
+## Propósito y organización
+
+La ausencia de un funcionario es el origen principal. Puede requerir autorización o registrar un acuerdo previo; puede generar un respaldo administrativo y, eventualmente, una contratación en otra unidad. Registrar una ausencia no exige candidato ni contratación. Las siete áreas funcionales objetivo son gestión de ausencias; banco de respaldos; peticiones y asignaciones; solicitudes de contratación; formalización administrativa y documental; confirmación de incorporación y dotación; y rectificaciones y excepciones. El Solicitante dispone de tres acciones diferenciadas: **informar o solicitar una ausencia**, **solicitar respaldos** y **solicitar una contratación con respaldo autorizado**.
+
+La estrategia técnica **recomendada**, aún no autorizada para ejecución, es híbrida e incremental: conservar Core, el motor de trámites y expedientes de Workflow y los históricos RRHH V2/V3; agregar los conceptos funcionales faltantes dentro de RRHH y reutilizar respaldo versionado, períodos, controles de concurrencia y documentos donde sus contratos sean compatibles. No se plantea reconstrucción, movimiento masivo de archivos, microservicios ni implementación de Connect o SIRH.
+
+## Decisiones funcionales consensuadas
+
+| ID | Decisión | Alcance o límite |
+|---|---|---|
+| DF-001 | El respaldo queda disponible después de la aprobación de Gestión de Personas. | La disponibilidad exige una decisión aprobatoria registrada. |
+| DF-002 | El respaldo se consume definitivamente al firmar el documento de contratación. | Reserva y consumo son actos distintos. |
+| DF-003 | Los documentos generados y todavía no firmados pueden corregirse mediante nuevas versiones. | Conservar cada versión y su evidencia. |
+| DF-004 | La incorporación definitiva a dotación requiere confirmación administrativa posterior a la formalización. | DF-025 precisa la operación ordinaria posterior. |
+| DF-005 | Una ausencia puede solicitar autorización o registrar una ausencia previamente acordada. | DF-022 precisa la ruta del segundo caso. |
+| DF-006 | Una ausencia con candidato genera y reserva automáticamente su respaldo para la contratación asociada, sujeto a aprobación. | Secuencia transaccional exacta pendiente; coordinar con DF-001 y DF-018. |
+| DF-007 | Una ausencia sin reemplazante requiere generación documental, pero no firma. | Acto y evidencia de cierre pendientes. |
+| DF-008 | Ante cancelación de una contratación, Gestión de Personas decide el destino del respaldo. | La cancelación por sí sola no fija la disponibilidad posterior. |
+| DF-009 | La jefatura de destino confirma la incorporación. | Respetar responsabilidad y vigencia. |
+| DF-010 | Una ausencia que requiere autorización pasa por jefatura y luego Gestión de Personas. | Registrar decisiones diferenciadas. |
+| DF-011 | Las fechas de una ausencia pueden modificarse mediante rectificación autorizada. | Efectos en asignaciones y reservas pendientes. |
+| DF-012 | Si el reemplazante no se presenta después de la firma, el respaldo puede recuperarse mediante rectificación formal autorizada. | Conservar la contratación y firma originales; DF-029 precisa autoridad y evidencia. |
+| DF-013 | La incorporación efectiva se confirma el primer día efectivo de trabajo. | DF-026 admite registro tardío sin alterar las fechas reales. |
+| DF-014 | Una unidad receptora de respaldo ajeno solo consulta identificador, período autorizado y disponibilidad. | No recibe datos del funcionario ausente ni expediente origen. |
+| DF-015 | El respaldo permanece disponible administrativamente hasta decisión autorizada, sin cierre automático por término de período. | Disponibilidad administrativa no habilita cobertura fuera de fechas. |
+| DF-016 | Si el Solicitante es también la jefatura competente, su envío constituye la autorización de jefatura. | La competencia se comprueba en servidor. |
+| DF-017 | Destino de contratación distinto del origen requiere autorización de Gestión de Personas. | Registrar ambas unidades y la autorización. |
+| DF-018 | Un respaldo asignado queda reservado exclusivamente al crear el borrador de contratación. | Liberación de borradores abandonados según DF-023. |
+| DF-019 | Gestión de Personas puede autorizar una contratación retroactiva. | Nunca fuera del período autorizado. |
+| DF-020 | Una petición múltiple puede atenderse parcialmente y conservar saldo pendiente. | Cada respaldo sigue siendo indivisible. |
+| DF-021 | Se admite excepcionalmente un respaldo externo con autorización especial. | DF-027 precisa autoridad y evidencia. |
+| DF-022 | Una ausencia previamente autorizada registra su antecedente y pasa directamente a Gestión de Personas. | No se inventa una aprobación de jefatura dentro del sistema. |
+| DF-023 | Gestión de Personas libera manualmente borradores abandonados, con justificación y aviso a la unidad. | No se presupone plazo ni liberación automática. |
+| DF-024 | Una contratación sin candidato solo puede guardarse como borrador; no puede enviarse. | No limita la ausencia sin candidato de DF-007. |
+| DF-025 | Registrada la contratación firmada y confirmada la incorporación por la jefatura de destino, el sistema actualiza automáticamente la dotación. | No requiere aprobación adicional ordinaria de Gestión de Personas; aplicar idempotencia. |
+| DF-026 | Puede confirmarse tardíamente una incorporación, registrando fecha efectiva y retraso sin falsear fecha de registro. | Conservar ambas fechas. |
+| DF-027 | Un respaldo externo excepcional exige autorización de la jefatura de Gestión de Personas y evidencia documental. | No implica conexión a un sistema externo. |
+| DF-028 | Sin integración documental automática, Gestión de Personas registra referencia, fecha y archivo firmado de la contratación. | Registro manual de evidencia, sin afirmar verificación criptográfica. |
+| DF-029 | Recuperar excepcionalmente un respaldo consumido exige autorización de la jefatura de Gestión de Personas y evidencia formal de rectificación. | No deja sin efecto la contratación original automáticamente. |
+
+## Reglas de operación y trazabilidad
+
+- Una ausencia sin candidato es válida; una **contratación** sin candidato permanece solo en borrador. El candidato de una contratación puede ser Persona existente o nueva, según controles de identidad vigentes.
+- Gestión de Personas administra el banco. **Toda utilización** de respaldo, propio o ajeno, requiere autorización. Puede asignar sin petición previa. Una petición múltiple conserva cantidad solicitada, asignaciones y saldo pendiente verificable.
+- Cada contratación utiliza exactamente un respaldo indivisible y genera su documento propio. La cobertura puede ser parcial, pero debe estar contenida en el período autorizado; la cobertura parcial consume **todo** el respaldo al registrar la firma. La autorización retroactiva tampoco amplía el período.
+- La creación y envío ordinarios de contratación corresponden al Solicitante. Una reserva exclusiva de **respaldo** impide asignación concurrente o duplicada; una reserva de **persona** impide superposición indebida de cobertura. Son conceptos y controles distintos.
+- La cadena ausencia → respaldo y versión → petición, si existe → asignación → contratación → documento y versión → evidencia de firma → confirmación → vínculo de dotación debe ser reconstruible. Rectificaciones agregan hechos y referencias; no eliminan ni sobrescriben documentos firmados, versiones o contratación original.
+- Una recuperación excepcional de respaldo consumido no invalida automáticamente la contratación original. Una incorporación confirmada crea o actualiza idempotentemente el vínculo de dotación correspondiente. «Dotación definitiva» expresa confirmación del hecho laboral, sin implicar modalidad contractual permanente.
+
+## Contexto organizacional y autorización
+
+Las cuatro unidades se registran y verifican por separado: **solicitante**, **dotación del funcionario ausente**, **receptora del respaldo** y **destino de contratación**. Ninguna se infiere igual a otra. El usuario solo consulta funcionarios de unidades dentro de su alcance autorizado. La unidad solicitante se determina automáticamente si existe un único contexto autorizado; ante varios, se elige entre ellos. Toda elección vuelve a validarse en servidor.
+
+Se reutilizan la jerarquía, `SOLO_UNIDAD`, `UNIDAD_Y_DESCENDIENTES` y las vigencias de accesos, titularidades y subrogancias. Una jefatura de subdirección con alcance de descendientes puede operar dentro de su árbol y de los permisos de la acción. **Acceso operativo no equivale a autoridad para aprobar**: esta requiere responsabilidad competente vigente. Recibir un respaldo ajeno no otorga lectura del funcionario ausente o del expediente de ausencia. `tramites.ver_todos` no concede por sí solo autorización funcional; cada operación y lectura comprueba cuenta, permiso, módulo, unidad y solicitud. La matriz exacta de permisos continúa pendiente.
+
+## Modelo conceptual y situaciones
+
+| Concepto | Responsabilidad funcional y relación |
+|---|---|
+| Ausencia | Hecho o solicitud del funcionario y unidad de dotación; puede originar uno o más respaldos según reglas futuras. Posee trámite e historial propios. |
+| Respaldo y versiones | Identidad estable, período autorizado, procedencia y cambios versionados; puede derivar de ausencia o ingreso externo excepcional. |
+| Petición | Demanda de uno o varios respaldos; admite satisfacción parcial y saldo. |
+| Asignación | Decisión de Gestión de Personas que habilita a la unidad receptora a utilizar un respaldo concreto. |
+| Reserva exclusiva de respaldo | Bloquea el respaldo asignado para un borrador de contratación, antes del consumo. |
+| Reserva de persona | Control separado sobre candidato y período efectivo. |
+| Contratación y consumo | Trámite que vincula un único respaldo, candidato, destino y cobertura; el consumo se produce con la firma registrada. |
+| Documento, versiones y firma | Cada contratación genera documento propio; las versiones previas a firma permanecen; referencia, fecha y archivo firmado se registran manualmente mientras no haya integración. |
+| Confirmación y dotación | Jefatura de destino informa fecha efectiva y fecha de registro; el sistema crea o actualiza vínculo de dotación sin duplicarlo. |
+| Rectificación | Acto autorizado que añade evidencia y enlaza el hecho rectificado; no reescribe el pasado. |
+
+**Situaciones funcionales del respaldo:** pendiente de aprobación, disponible, asignado, reservado, en tramitación y utilizado. Estas etiquetas describen su vista de negocio, **no** obligan a persistir seis estados independientes: parte puede derivarse de aprobación, asignación, reserva, contratación y firma. Un cierre administrativo y una situación «en rectificación» son **propuestas excepcionales**, pendientes de reglas de entrada, salida y autoridad. Se debe definir una sola fuente de verdad por hecho y derivar la disponibilidad visible de hechos consistentes; no duplicarla en columnas contradictorias.
+
+## Compatibilidad y decisiones anteriores
+
+Los trámites V2 sin `solicitudes_contrato` y los V3 ya creados conservan IDs, datos, permisos y flujo vigente. No se inventan ausencias históricas, no se reconstruyen respaldos antiguos y no se modifican registros existentes por aprobar esta especificación. Toda eventual convivencia o migración aditiva necesitará plan y pruebas propios.
+
+Las decisiones anteriores P0/P1 sobre separación de unidades, continuidad por Solicitante autorizado, trazabilidad, candidato opcional **en ausencia o borrador**, prohibición de edición normal tras aprobación y búsqueda contextual siguen compatibles. **DF-024 precisa** que una contratación nueva sin candidato no se envía, mientras el V3 actual permite enviar/aprobar una solicitud transitoria sin candidato: el flujo histórico se conserva y el punto de entrada V3.1 debe delimitarse antes de construirlo. **DF-004/025 sustituyen para el flujo nuevo** el alta inmediata de dotación tras formalización V2; V2 histórico no cambia. **DF-002/018 separan para el flujo nuevo** reserva temprana y consumo por firma del compromiso V3 actual. La selección administrativa posterior de candidato de P0-07 exige evaluación frente a DF-024 y los nuevos estados. El contenido de documento V3 y las rectificaciones integrales continúan pendientes.
+
+**LB-V3-01:** 442 pruebas aprobadas y 2.918 aserciones en SQLite aislado; Pint conforme en 269 archivos. Las tres pruebas especiales de concurrencia MySQL no se ejecutaron. La validación visual humana de UX-A/UX-B sigue pendiente: debe revisarse el formulario actual con el nuevo alcance y decidir si se conserva, adapta o sustituye por flujos separados. No se declara cerrado UX-A/UX-B ni se consideran esas pruebas aceptación de V3.1.
+
+## Hoja de ruta preliminar y criterios de salida
+
+| Fase | Dependencia y condición observable propuesta | Verificación futura y riesgo principal |
+|---|---|---|
+| V3.1-0 · Consolidación | Esta especificación coherente y revisada por el responsable. | Enlaces, decisiones, alcance y diff; no acredita funcionamiento. |
+| V3.1-1 · Ausencias | Tras resolver actos de aprobación y documento: ausencia con/sin candidato y ruta de autorización diferenciada. | Policies, transiciones, historial y acceso al expediente; riesgo de exposición de datos. |
+| V3.1-2 · Banco | Depende de ausencia aprobada y reglas de procedencia; disponibilidad y alta externa excepcional auditadas. | Versiones, visibilidad mínima, cierre no automático; riesgo de duplicados. |
+| V3.1-3 · Peticiones/asignaciones | Depende del banco; petición parcial y asignación directa individual, sin doble asignación. | Permisos y concurrencia MySQL aislada **antes de activar** asignación concurrente. |
+| V3.1-4 · Contrataciones/reservas | Depende de asignación y regla de secuencia DF-006/018; borrador reserva, envío exige candidato. | Liberación manual, períodos, aislamiento y concurrencia MySQL aislada **antes de activar** reservas. |
+| V3.1-5 · Documentos/formalización | Depende de contratación y definición documental; versiones previas a firma, evidencia manual y consumo único. | Archivos privados, hash, rollback, permisos y concurrencia MySQL aislada **antes de activar** consumo. |
+| V3.1-6 · Incorporaciones/rectificaciones | Depende de firma y decisiones de rectificación; confirmación idempotente, registro tardío y recuperación excepcional. | Historia, dotación, autorizaciones especiales y regresión V2/V3. |
+
+Cada fase exige aprobación humana independiente de alcance, archivos, migraciones, verificaciones y entorno. No se incluyen SIRH, Connect, microservicios ni Kubernetes.
+
+## Decisiones aún pendientes
+
+1. Secuencia transaccional de DF-006 frente a DF-001 y DF-018: momento de creación, asignación y reserva de respaldo con candidato, y tratamiento de rechazo.
+2. Acto, actor y evidencia de cierre de ausencia sin candidato (DF-007); no asumir firma.
+3. Efectos y autoridad de rectificación de ausencia sobre respaldos ya asignados, reservados, en trámite o consumidos.
+4. Tratamiento explícito de respaldos históricos V3 en la convivencia con banco nuevo, sin inferir ausencias.
+5. Contenido, autoridad y plantillas definitivas de documentos; valor probatorio de referencia y archivo de firma registrados manualmente.
+6. Procedimiento de cierre administrativo de respaldo y de recuperación excepcional, incluida decisión sobre contratación original y aviso a afectados.
+7. Mecanismo técnico concreto de bloqueo, restricciones e idempotencia y pruebas MySQL aisladas; la aprobación funcional no lo selecciona.
+8. Matriz detallada de permisos y responsabilidades entre Solicitante, jefaturas y Gestión de Personas, incluida segregación de excepciones y acceso mínimo.
+9. Requisitos normativos e institucionales aplicables, a validar con responsables competentes antes de convertirlos en restricciones del sistema.
