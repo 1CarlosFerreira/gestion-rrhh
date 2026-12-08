@@ -11,6 +11,7 @@ use App\Models\UnidadResponsable;
 use App\Models\UserUnidadAcceso;
 use App\Policies\CalidadContractualPolicy;
 use App\Policies\PersonaUnidadVinculoPolicy;
+use App\Policies\TramiteAusenciaPolicy;
 use App\Policies\TramitePolicy;
 use App\Policies\TramiteReemplazoPolicy;
 use App\Policies\UnidadOrganizacionalPolicy;
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Tramite::class, TramitePolicy::class);
+        Gate::define('crear-ausencia', TramiteAusenciaPolicy::class.'@create');
+        Gate::define('ver-ausencia', TramiteAusenciaPolicy::class.'@view');
+        Gate::define('editar-ausencia', TramiteAusenciaPolicy::class.'@update');
         Gate::define('anular-reemplazo', TramiteReemplazoPolicy::class.'@annul');
         Gate::define('solicitar-anulacion-reemplazo', TramiteReemplazoPolicy::class.'@requestAnnulment');
         Gate::define('crear-reemplazo', TramiteReemplazoPolicy::class.'@create');

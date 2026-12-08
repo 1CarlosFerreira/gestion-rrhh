@@ -386,7 +386,7 @@ class AnularSolicitudTransitoriaTest extends TestCase
 
     private function estado(Tramite $tramite, string $codigo): void
     {
-        $tramite->update(['estado_tramite_id' => EstadoTramite::query()->where('codigo', $codigo)->sole()->id]);
+        $tramite->update(['estado_tramite_id' => EstadoTramite::query()->where('tipo_tramite_id', $tramite->tipo_tramite_id)->where('codigo', $codigo)->sole()->id]);
         $tramite->unsetRelations();
     }
 

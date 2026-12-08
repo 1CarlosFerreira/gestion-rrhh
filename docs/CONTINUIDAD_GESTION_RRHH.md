@@ -1,6 +1,14 @@
 # Continuidad de Gestión RRHH
 
-## Entrada actual — especificación NEXO RRHH V3.1, 08-12-2026
+## Entrada actual — cierre de fundamentos de Gestión de Ausencias V3.1-1A, 08-12-2026
+
+**Trabajo:** V3.1-1A y FIX01. **Estado:** incremento aceptado por el responsable humano con observaciones no bloqueantes. Base de implementación: rama `feature/v2-base-limpia`, HEAD `425318b5cebc3efc9e835a2a5268bae8d1c1b306`. Se incorporaron fundamentos internos de borradores de ausencia, catálogo de motivos inicialmente vacío, autorización específica y filtros que impiden la exposición transversal de AUSENCIA. No se habilitaron rutas ni formularios públicos. Los criterios A01–A07 se declararon cumplidos en la segunda validación independiente; H-01, H-02 y O-01 quedaron resueltos mediante FIX01.
+
+**Nueva línea base automatizada:** suite Feature y Unit aislada en SQLite `:memory:`: **456 pruebas aprobadas, 2.995 aserciones y 0 fallidas**. Pint `--test`: **279 archivos conformes**; `git diff --check`: sin errores. La ejecución focalizada de FIX01 (43 pruebas, 199 aserciones) forma parte de la suite general y no se suma a ella. Las pruebas especiales `PeriodosMysqlConcurrenciaTest.php`, `AprobarTransitorioMysqlConcurrenciaTest.php` y `AnularTransitorioMysqlConcurrenciaTest.php` no se ejecutaron; la concurrencia MySQL permanece pendiente de validación aislada antes de activar nuevos mecanismos concurrentes.
+
+**Observación no bloqueante:** `DashboardJefaturaTest.php`, `AlcanceSolicitudReemplazoTest.php` y `ReemplazosV2CWorkflowTest.php` contienen consultas de `BORRADOR` sin delimitar el tipo de trámite. Pasaron en la suite actual, pero dependen del orden del catálogo y deben tratarse en una intervención autorizada. Esta aceptación no acredita despliegue ni ejecución de migraciones o seeders sobre bases persistentes; ninguna de esas acciones se realizó en esta intervención. V3.1-1B requiere autorización independiente.
+
+## Entrada histórica — especificación NEXO RRHH V3.1, 08-12-2026
 
 **Trabajo:** V3.1-0. **Perfil:** Arquitecto. **Estado:** consolidación documental preparada, pendiente de revisión y aceptación humana. **Autorización:** mensaje «NEXO RRHH — V3.1-0, Consolidación de especificación funcional», limitado a crear la [especificación funcional canónica](NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) y actualizar referencias en README, este documento y [decisiones funcionales](DECISIONES_FUNCIONALES_RRHH.md). No autoriza implementación, pruebas funcionales, migraciones, commit ni push.
 

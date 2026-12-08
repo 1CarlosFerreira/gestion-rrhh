@@ -14,6 +14,7 @@ class TramitePolicy
         private readonly AccesoOperativoService $accesos,
         private readonly AlcanceSolicitudReemplazoService $alcanceReemplazos,
         private readonly ContextoSolicitudContratoService $contexto,
+        private readonly TramiteAusenciaPolicy $ausencias,
     ) {}
 
     public function viewAny(User $user): bool
@@ -32,6 +33,10 @@ class TramitePolicy
     {
         if (! $user->active) {
             return false;
+        }
+
+        if ($tramite->tipoTramite?->codigo === 'AUSENCIA') {
+            return $this->ausencias->view($user, $tramite);
         }
 
         if ($user->can('tramites.ver_todos')) {

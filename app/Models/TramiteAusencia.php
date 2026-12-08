@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class TramiteAusencia extends Model
+{
+    protected $table = 'tramite_ausencias';
+
+    protected $guarded = ['id'];
+
+    public function tramite(): BelongsTo
+    {
+        return $this->belongsTo(Tramite::class);
+    }
+
+    public function unidadDotacion(): BelongsTo
+    {
+        return $this->belongsTo(UnidadOrganizacional::class, 'unidad_dotacion_id');
+    }
+
+    public function funcionario(): BelongsTo
+    {
+        return $this->belongsTo(Persona::class, 'funcionario_id');
+    }
+
+    public function motivo(): BelongsTo
+    {
+        return $this->belongsTo(MotivoAusencia::class, 'motivo_ausencia_id');
+    }
+
+    public function candidatoRegistrado(): BelongsTo
+    {
+        return $this->belongsTo(Persona::class, 'candidato_persona_id');
+    }
+
+    protected function casts(): array
+    {
+        return ['fecha_desde' => 'date', 'fecha_hasta' => 'date'];
+    }
+}

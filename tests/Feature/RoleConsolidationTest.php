@@ -32,6 +32,9 @@ class RoleConsolidationTest extends TestCase
             'tramites.ver_unidades',
         ], Role::findByName('Jefatura')->permissions()->pluck('name')->all());
         $this->assertEqualsCanonicalizing([
+            'ausencias.crear',
+            'ausencias.editar',
+            'ausencias.ver',
             'dotacion.ver',
             'estructura_organizacional.ver',
             'personas.ver',
@@ -64,8 +67,12 @@ class RoleConsolidationTest extends TestCase
         $this->assertFalse(Role::findByName('Funcionario')->hasPermissionTo('dotacion.ver_todas'));
         $this->assertFalse(Role::findByName('Jefatura')->hasAnyPermission(['reemplazos.revisar', 'reemplazos.generar_documento', 'reemplazos.formalizar', 'tramites.ver_todos']));
         $this->assertFalse(Permission::query()->whereIn('name', ['tramites.ver_propios', 'tramites.ver_unidad'])->exists());
-        $this->assertCount(Permission::query()->count() - 1, Role::findByName('Administrador')->permissions);
+        $this->assertEqualsCanonicalizing(
+            Permission::query()->whereNotIn('name', ['reemplazos.anular_enviadas', 'ausencias.crear', 'ausencias.editar', 'ausencias.ver'])->pluck('name')->all(),
+            Role::findByName('Administrador')->permissions()->pluck('name')->all(),
+        );
         $this->assertFalse(Role::findByName('Administrador')->hasPermissionTo('reemplazos.anular_enviadas'));
+        $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['ausencias.crear', 'ausencias.editar', 'ausencias.ver']));
     }
 
     public function test_user_can_have_jefatura_and_solicitante_without_creating_domain_records(): void

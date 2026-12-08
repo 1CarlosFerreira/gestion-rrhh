@@ -13,6 +13,7 @@ class ConsultarTramites
         $search = trim((string) ($filters['buscar'] ?? ''));
 
         return Tramite::query()
+            ->whereHas('tipoTramite', fn (Builder $tipo) => $tipo->where('codigo', '!=', 'AUSENCIA'))
             ->with([
                 'tipoTramite:id,codigo,nombre',
                 'estadoTramite:id,tipo_tramite_id,codigo,nombre',

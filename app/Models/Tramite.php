@@ -46,6 +46,11 @@ class Tramite extends Model
         return $this->hasOne(SolicitudContrato::class);
     }
 
+    public function ausencia(): HasOne
+    {
+        return $this->hasOne(TramiteAusencia::class);
+    }
+
     public function revisionReemplazo(): HasOne
     {
         return $this->hasOne(ReemplazoRevision::class);

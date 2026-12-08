@@ -70,7 +70,7 @@ class SolicitarAnulacionTransitoriaTest extends TestCase
     {
         [$tramite] = $this->caso(false);
         $this->envio($tramite);
-        $tramite->update(['estado_tramite_id' => EstadoTramite::query()->where('codigo', 'BORRADOR')->sole()->id]);
+        $tramite->update(['estado_tramite_id' => EstadoTramite::query()->where('tipo_tramite_id', $tramite->tipo_tramite_id)->where('codigo', 'BORRADOR')->sole()->id]);
         app(SolicitarAnulacionTransitoriaAction::class)->execute($tramite, $this->actor, 'Motivo');
         $this->assertSame(1, $tramite->historial()->where('action_code', 'SOLICITAR_ANULACION')->count());
     }
