@@ -1,7 +1,9 @@
 # AGENTS.md - Sistema de Gestión de Trámites y Documentos de RRHH
 
 ## Contexto
-Proyecto interno del Hospital de Illapel para gestionar trámites administrativos de RRHH. El sistema es multiproceso y parte con Reemplazos y Horas Extraordinarias.
+Proyecto interno del Hospital de Illapel para gestionar trámites administrativos de RRHH. Reemplazos es el primer proceso funcional; Horas Extraordinarias no es un módulo funcional actual. NEXO Platform es la visión institucional aprobada, no una declaración de capacidades ya implementadas.
+
+La [arquitectura NEXO Platform v0.1](docs/NEXO_PLATFORM_ARQUITECTURA_V0.1.md) es la fuente canónica de la arquitectura objetivo y sus ADR aprobadas. [README.md](README.md) describe el comportamiento implementado, la instalación y la operación vigentes. Para continuidad y reglas de RRHH, consultar [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md), [mapa funcional V3](docs/MAPA_FUNCIONAL_V3.md) y [decisiones funcionales](docs/DECISIONES_FUNCIONALES_RRHH.md) según el alcance. Contrastar siempre la visión con el estado real del código y Git.
 
 ## Antes de modificar código
 1. Lee `README.md` como documento maestro y consulta las fuentes institucionales de `docs/` solo cuando el alcance lo requiera.
@@ -19,6 +21,9 @@ Proyecto interno del Hospital de Illapel para gestionar trámites administrativo
 
 ## Arquitectura
 - Monolito modular Laravel.
+- Como objetivo, Core posee identidad, personas, organización, responsabilidades y accesos; Workflow posee trámites, transiciones, historial y expediente; RRHH posee dotación, contratos laborales y Reemplazos; Connect corresponde a interoperabilidad futura. Respetar sus límites y evitar dependencias inversas de Core o Workflow hacia implementaciones RRHH.
+- Preservar identificadores y datos históricos. Reemplazos V3 mantiene prioridad funcional; ninguna evolución de plataforma debe detenerlo ni alterar reglas funcionales sin autorización.
+- No implementar Core, Workflow o Connect como módulos separados por la sola aprobación arquitectónica. No introducir refactorizaciones, movimientos masivos ni abstracciones innecesarias.
 - `tramites` es la raíz de procesos.
 - Datos específicos en tablas/modelos por tipo de trámite.
 - Controladores pequeños.
@@ -56,6 +61,8 @@ Proyecto interno del Hospital de Illapel para gestionar trámites administrativo
 
 ## Seguridad
 - Autorización en backend para cada lectura/escritura sensible.
+- Comprobar permiso, módulo, unidad y solicitud; proteger el aislamiento de expedientes y minimizar los datos tratados según la operación autorizada.
+- No implementar conexiones, ingestiones ni otras integraciones externas sin autorización específica.
 - No confiar en campos `user_id`, `unidad_id`, rol o estado enviados por el cliente sin validar.
 - CSRF activo.
 - No registrar contenido sensible en logs.
@@ -153,6 +160,7 @@ El responsable humano mantiene el control del alcance y de la aceptación.
   ya autorizado. Ante impedimento del sandbox, detener la operación y solicitar
   autorización específica; no reutilizar permisos excepcionales de sesiones anteriores.
 - No ampliar alcance ni comenzar otra etapa por haber completado la anterior.
+- Cada fase de la hoja de ruta NEXO Platform requiere aprobación humana propia de alcance, archivos, acciones y verificaciones; la aprobación de la arquitectura o de una fase anterior no habilita la siguiente.
 
 Registrar en la conversación las autorizaciones sin inventarlas: identificador
 único, mensaje humano y fecha disponible, plan y versión, fase, archivos, acciones,

@@ -7,7 +7,8 @@ Implementar exclusivamente la fase y los archivos autorizados.
 
 ## Entradas
 Plan identificado y aprobado, criterios y exclusiones, autorización vigente con
-acciones y verificaciones permitidas, README.md, base Git y cambios preexistentes.
+acciones y verificaciones permitidas, README.md, arquitectura NEXO Platform v0.1,
+base Git y cambios preexistentes.
 En correcciones, recibir hallazgos y confirmar que su ajuste esté autorizado.
 Consultar entregas y seguimiento solo si existen y están dentro del alcance.
 
@@ -28,6 +29,12 @@ Consultar entregas y seguimiento solo si existen y están dentro del alcance.
    responder hallazgos con corrección, evidencia o motivo pendiente.
 8. Informar incompatibilidades; devolver cambios de alcance o diseño al Arquitecto
    y al responsable humano. Continuar solo tareas independientes autorizadas.
+9. Respetar los límites Core, Workflow, RRHH y Connect sin introducir dependencias
+   inversas nuevas. Preservar atomicidad entre datos de RRHH, transición e historial,
+   y compensar archivos privados cuando falle la operación, según el caso autorizado.
+10. Mantener compatibilidad con identificadores y datos históricos. No cambiar reglas
+    funcionales, mover archivos masivamente ni refactorizar fuera del incremento
+    autorizado. Informar toda desviación arquitectónica necesaria antes de ejecutarla.
 
 ## Entrega y límites
 Entregar trabajo y fase, resumen, archivos, base y estado Git, diff revisable,

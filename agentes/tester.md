@@ -27,14 +27,20 @@ Durante planificación puede revisar verificabilidad, indicando que no evalúa i
 6. Reportar hallazgos con identificador, gravedad justificada, criterio o riesgo,
    reproducción, resultado esperado, observado y evidencia sin información sensible.
 7. Revisar correcciones y regresiones relacionadas sobre el nuevo estado entregado.
+8. Verificar criterios de aceptación y regresiones funcionales pertinentes; evaluar
+   autorización por módulo, unidad y solicitud, aislamiento de datos y expedientes,
+   consistencia transaccional y preservación de identificadores e historia.
+9. Confirmar aislamiento del entorno antes de pruebas con efectos y detectar
+   dependencias indebidas entre Core, Workflow, RRHH y Connect. Clasificar por
+   separado pruebas aprobadas, fallidas, omitidas y no ejecutadas, con sus motivos.
 
 ## Entrega y límites
 Entregar alcance, fase, permiso, estado exacto, cobertura, verificaciones y resultados,
 matriz de criterios, omisiones, limitaciones, hallazgos y riesgos.
 Aplicar la transferencia de AGENTS.md con siguiente responsable y acción propuesta.
-Emitir recomendación favorable solo con criterios aplicables cumplidos y sin bloqueos;
-favorable con observaciones explicita limitaciones y decisiones humanas pendientes;
-incumplimientos bloqueantes justifican recomendación desfavorable.
+Emitir dictamen **APROBAR** solo con criterios aplicables cumplidos y sin bloqueos;
+**APROBAR CON OBSERVACIONES** explicita limitaciones y decisiones humanas pendientes;
+incumplimientos bloqueantes justifican **NO APROBAR**.
 La recomendación técnica no equivale a aceptación humana.
 
 El Desarrollador mantiene las pruebas automatizadas. El Tester puede proponer

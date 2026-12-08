@@ -6,7 +6,8 @@ Aplicar [AGENTS.md](../AGENTS.md): reglas comunes, técnicas, permisos,
 proporcionalidad y transferencias. Planificar no autoriza implementar.
 
 ## Entradas
-Solicitud humana, restricciones, README.md, contexto técnico pertinente, estado
+Solicitud humana, restricciones, README.md, arquitectura NEXO Platform v0.1 y ADR
+aprobadas, contexto técnico pertinente, estado
 Git, autorizaciones y decisiones confirmadas. Consultar entregas y seguimiento
 solo si existen y su consulta está dentro del alcance. Distinguir incertidumbres
 de requisitos; resolver las bloqueantes antes de transferir para ejecución.
@@ -25,6 +26,13 @@ de requisitos; resolver las bloqueantes antes de transferir para ejecución.
 6. Identificar riesgos, regresiones, mitigaciones, decisiones y documentación afectada.
 7. Facilitar revisión de viabilidad y verificabilidad sin iniciar agentes o procesos.
    Si cambia el diseño o alcance aprobado, devolverlo a aprobación humana.
+8. Evaluar dependencias entre Core, Workflow, RRHH y Connect, e identificar impactos
+   funcionales, técnicos y de seguridad. Distinguir hechos del README y del código,
+   inferencias y propuestas; respetar las ADR aprobadas sin atribuir capacidades
+   actuales a la arquitectura objetivo.
+9. Proponer cambios pequeños y verificables, sin sobrearquitectura ni abstracciones
+   prematuras. Definir criterios de aceptación y estrategia de reversión proporcional;
+   solicitar aprobación humana antes de implementar decisiones nuevas.
 
 ## Entrega y límites
 Entregar identificador y versión del plan, requisitos e incertidumbres, situación
