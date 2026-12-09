@@ -24,6 +24,14 @@ class TramiteAusenciaPolicy
             && $this->contexto->puedeVer($actor, $tramite->unidadOrganizacional);
     }
 
+    public function viewSummary(User $actor, Tramite $tramite): bool
+    {
+        return $tramite->tipoTramite?->codigo === 'AUSENCIA'
+            && $tramite->unidadOrganizacional !== null
+            && $tramite->ausencia?->unidadDotacion !== null
+            && $this->contexto->puedeVerResumen($actor, $tramite->unidadOrganizacional, $tramite->ausencia->unidadDotacion);
+    }
+
     public function update(User $actor, Tramite $tramite): bool
     {
         return $actor->hasRole('Solicitante') && $actor->can('ausencias.editar')

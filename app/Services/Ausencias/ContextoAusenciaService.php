@@ -59,6 +59,39 @@ class ContextoAusenciaService
             && $this->contextosSolicitantes($actor)->contains('id', $solicitante->id);
     }
 
+    /** Alcance de resumen, independiente del permiso de editar o consultar el expediente. */
+    public function puedeVerResumen(User $actor, UnidadOrganizacional $solicitante, UnidadOrganizacional $dotacion): bool
+    {
+        return $this->puedeVer($actor, $solicitante)
+            || ($actor->active && $actor->can('ausencias.ver')
+                && $this->accesos->tieneAcceso($actor, $dotacion, now()));
+    }
+
+    public function unidadesConResumen(User $actor): Collection
+    {
+        if (! $actor->active || ! $actor->can('ausencias.ver')) {
+            return collect();
+        }
+
+        return $this->accesos->unidadesAccesibles($actor, now());
+    }
+
+    public function unidadesDotacion(User $actor, int $solicitanteId): Collection
+    {
+        $solicitante = $this->contextosSolicitantes($actor)->firstWhere('id', $solicitanteId);
+        if ($solicitante === null) {
+            throw new AuthorizationException('La unidad solicitante no está autorizada.');
+        }
+
+        $unidades = collect([$solicitante]);
+        if ($this->accesos->accesosVigentes($actor, now())->contains(fn ($acceso) => $acceso->unidad_organizacional_id === $solicitante->id
+            && $acceso->alcance === AlcanceAccesoOperativo::UNIDAD_Y_DESCENDIENTES)) {
+            $unidades = $unidades->concat($this->estructura->descendientes($solicitante));
+        }
+
+        return $unidades->filter(fn ($unidad) => $unidad->activo)->unique('id')->values();
+    }
+
     public function preparar(User $actor, array $entrada): array
     {
         $datos = Validator::make($entrada, [

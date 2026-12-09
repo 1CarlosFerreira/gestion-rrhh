@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\UnidadResponsableController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserUnidadAccesoController;
 use App\Http\Controllers\AnulacionTransitoriaController;
+use App\Http\Controllers\AusenciaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GestionPersonasReemplazoController;
 use App\Http\Controllers\ProfileController;
@@ -25,6 +26,14 @@ Route::redirect('/', '/login');
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/ausencias', [AusenciaController::class, 'index'])->name('ausencias.index');
+    Route::get('/ausencias/crear', [AusenciaController::class, 'create'])->name('ausencias.create');
+    Route::get('/ausencias/{tramite}/resumen', [AusenciaController::class, 'resumen'])->name('ausencias.resumen');
+    Route::post('/ausencias', [AusenciaController::class, 'store'])->name('ausencias.store');
+    Route::get('/ausencias/funcionarios', [AusenciaController::class, 'funcionarios'])->middleware('throttle:60,1')->name('ausencias.funcionarios');
+    Route::get('/ausencias/candidatos', [AusenciaController::class, 'candidatos'])->middleware('throttle:30,1')->name('ausencias.candidatos');
+    Route::get('/ausencias/{tramite}/editar', [AusenciaController::class, 'edit'])->name('ausencias.edit');
+    Route::put('/ausencias/{tramite}', [AusenciaController::class, 'update'])->name('ausencias.update');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 

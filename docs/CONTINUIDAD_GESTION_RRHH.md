@@ -1,6 +1,16 @@
 # Continuidad de Gestión RRHH
 
-## Entrada actual — cierre de fundamentos de Gestión de Ausencias V3.1-1A, 08-12-2026
+## Entrada actual — cierre consolidado de Gestión de Ausencias V3.1-1B, 09-12-2026
+
+**Decisión humana:** el responsable funcional aprueba el cierre de B06 y V3.1-1B. Base local verificada: rama `feature/v2-base-limpia`, HEAD `2a4dc7d`; los cambios de 1B permanecen sin commit. Esta entrada registra la aceptación comunicada, sin atribuir a la documentación una nueva ejecución de pruebas ni un despliegue.
+
+**Alcance aceptado:** formulario y borrador de Ausencias, selector contextual de funcionarios con dotación vigente, búsqueda por nombre, apellido y RUT, paginación, conservación de identidad y confirmación explícita de cambios. La visibilidad jerárquica del resumen se diferencia del acceso al formulario y al expediente; se mantienen autorización, alcance organizacional y minimización de datos. La validación humana confirmó selector, contexto único, visibilidad jerárquica, privacidad, paginación, diseño adaptable y accesibilidad básica. UX01, UX02, UX04, UX05, UX06, UX07 y UX08 están cerrados; UX03 queda diferido y UX09 no fue reproducible tras revalidación.
+
+**Evidencia aceptada:** suite Feature y Unit aislada en SQLite `:memory:` con **479 pruebas, 3.264 aserciones y cero fallos**; Pint `--test` conforme en **285 archivos**. Las tres pruebas históricas de concurrencia MySQL fueron excluidas. Estas cifras corresponden a la validación independiente anterior, no a una nueva ejecución durante este cierre documental.
+
+**Pendientes para la siguiente fase o el despliegue:** validación efectiva en MySQL 8.4 antes del despliegue; concurrencia histórica MySQL en entorno aislado; accesibilidad avanzada; observaciones históricas de pruebas y UX V3. V3.1-1C queda preparada como siguiente fase, sujeta a alcance y autorización propios. Este cierre no acredita migraciones, cambios en DEMO permanente, commit ni push.
+
+## Entrada histórica — cierre de fundamentos de Gestión de Ausencias V3.1-1A, 08-12-2026
 
 **Trabajo:** V3.1-1A y FIX01. **Estado:** incremento aceptado por el responsable humano con observaciones no bloqueantes. Base de implementación: rama `feature/v2-base-limpia`, HEAD `425318b5cebc3efc9e835a2a5268bae8d1c1b306`. Se incorporaron fundamentos internos de borradores de ausencia, catálogo de motivos inicialmente vacío, autorización específica y filtros que impiden la exposición transversal de AUSENCIA. No se habilitaron rutas ni formularios públicos. Los criterios A01–A07 se declararon cumplidos en la segunda validación independiente; H-01, H-02 y O-01 quedaron resueltos mediante FIX01.
 

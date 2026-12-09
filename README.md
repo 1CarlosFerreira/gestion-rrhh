@@ -30,15 +30,15 @@ Aplicación interna del Hospital de Illapel para administrar procesos y document
 
 El sistema centraliza la tramitación administrativa de RRHH, mantiene trazabilidad de cada cambio y reutiliza capacidades comunes —autorización, estados, historial, expediente y generación documental— entre distintos procesos.
 
-La arquitectura es un monolito modular Laravel. La tabla `tramites` es la raíz transversal y cada proceso agrega su propio detalle. Actualmente, **Solicitud de Reemplazo es el único proceso funcional desarrollado de extremo a extremo**: permite preparar un borrador, enviarlo a Gestión de Personas, revisarlo, generar su PDF, formalizarlo y crear la incorporación temporal del reemplazante en la dotación.
+La arquitectura es un monolito modular Laravel. La tabla `tramites` es la raíz transversal y cada proceso agrega su propio detalle. **Solicitud de Reemplazo es el único proceso desarrollado de extremo a extremo**: permite preparar un borrador, enviarlo a Gestión de Personas, revisarlo, generar su PDF, formalizarlo y crear la incorporación temporal del reemplazante en la dotación. Gestión de Ausencias permite crear, consultar y editar borradores; todavía no dispone de envío ni aprobación.
 
-Ausencias, permisos administrativos, feriados, licencias médicas, Horas Extraordinarias, SIRH y DocDigital no son módulos funcionales actuales. Sus menciones en documentos institucionales representan contexto o necesidades futuras, no comportamiento disponible en la aplicación.
+Permisos administrativos, feriados, licencias médicas, Horas Extraordinarias, SIRH y DocDigital no son módulos funcionales actuales. Sus menciones en documentos institucionales representan contexto o necesidades futuras, no comportamiento disponible en la aplicación.
 
 ### Visión NEXO Platform
 
 El responsable humano aprobó NEXO Platform como visión institucional y el monolito modular como arquitectura objetivo. NEXO RRHH continúa como primer módulo funcional y Reemplazos V3 conserva prioridad. La [arquitectura objetivo v0.1](docs/NEXO_PLATFORM_ARQUITECTURA_V0.1.md) registra dominios, decisiones y hoja de ruta; su aprobación no implementa Core, Workflow o Connect como módulos desacoplados, ni habilita SIRH o solicitudes de soporte informático. Este README sigue describiendo el comportamiento real, la instalación y la operación del repositorio.
 
-La [especificación funcional NEXO RRHH V3.1](docs/NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) consolida el objetivo futuro basado en ausencias, respaldos y contrataciones diferenciadas. Es la fuente canónica funcional de V3.1; no describe módulos ya implementados ni modifica los flujos históricos V2/V3 de este README. Su revisión humana y la validación visual de UX-A/UX-B siguen pendientes.
+La [especificación funcional NEXO RRHH V3.1](docs/NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) consolida el objetivo futuro basado en ausencias, respaldos y contrataciones diferenciadas. Es la fuente canónica funcional de V3.1; su alcance futuro no debe confundirse con el borrador de Ausencias ya implementado ni modifica los flujos históricos V2/V3. El cierre aceptado de V3.1-1B y sus límites constan en [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md).
 
 ## 2. Stack tecnológico
 
@@ -477,10 +477,11 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Generación de PDF con plantilla y snapshot.
 - Alta idempotente del reemplazante en dotación al formalizar.
 - Dashboards diferenciados y administración de catálogos actuales.
+- Gestión de Ausencias V3.1-1B: borradores con consulta y edición autorizadas, resumen operativo jerárquico y selector de dotación vigente con búsqueda y paginación. Sin envío ni aprobación de ausencias.
 
 ### No implementado o pendiente
 
-- Módulo independiente de ausencias.
+- Envío, aprobación y flujo posterior de ausencias; V3.1-1C requiere autorización propia.
 - Solicitudes de permisos administrativos y feriados por funcionarios.
 - Registro y validación funcional de licencias médicas.
 - Flujo de aprobaciones jerárquicas y prevención aplicada de autoaprobación.
@@ -494,6 +495,7 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Regeneración/versionado posterior del PDF generado.
 - Desformalización o corrección transaccional posterior a una formalización.
 - Notificaciones internas y hardening operativo de producción.
+- Validación efectiva en MySQL 8.4 antes del despliegue, pruebas históricas de concurrencia MySQL, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. UX03 está diferido; UX09 no fue reproducible tras revalidación.
 
 Las fuentes institucionales conservadas en `docs/` contienen antecedentes externos y plantillas de referencia. No deben interpretarse como evidencia de que sus procesos estén implementados.
 
