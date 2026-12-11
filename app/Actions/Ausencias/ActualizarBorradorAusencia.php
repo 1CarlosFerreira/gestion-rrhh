@@ -19,8 +19,8 @@ class ActualizarBorradorAusencia
             $tramite = Tramite::query()->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia'])
                 ->lockForUpdate()->findOrFail($tramite->id);
             Gate::forUser($actor)->authorize('editar-ausencia', $tramite);
-            if ($tramite->ausencia === null || $tramite->estadoTramite?->codigo !== 'BORRADOR') {
-                throw ValidationException::withMessages(['tramite' => 'Solo puede editarse un borrador de ausencia.']);
+            if ($tramite->ausencia === null || ! in_array($tramite->estadoTramite?->codigo, ['BORRADOR', 'DEVUELTA_PARA_CORRECCION'], true)) {
+                throw ValidationException::withMessages(['tramite' => 'Solo puede editarse un borrador o una solicitud devuelta para corrección.']);
             }
             $datos = $this->contexto->preparar($actor, $entrada);
             $tramite->update(['unidad_organizacional_id' => $datos['unidad_solicitante_id']]);

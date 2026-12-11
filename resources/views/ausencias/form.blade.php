@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
-        <nav aria-label="Ruta de navegación" class="mb-2 text-sm text-gray-500"><a href="{{ route('ausencias.index') }}" class="hover:text-brand-primary-dark">Ausencias</a><span class="mx-2" aria-hidden="true">/</span>{{ $tramite ? 'Editar borrador' : 'Nueva ausencia' }}</nav>
-        <h1 class="text-xl font-semibold text-brand-text">{{ $tramite ? 'Editar borrador de ausencia' : 'Informar o solicitar una ausencia' }}</h1>
-        <p class="mt-1 text-sm text-gray-600">Guarde los antecedentes para continuar más adelante. El envío y la aprobación todavía no están disponibles.</p>
+        <nav aria-label="Ruta de navegación" class="mb-2 text-sm text-gray-500"><a href="{{ route('ausencias.index') }}" class="hover:text-brand-primary-dark">Ausencias</a><span class="mx-2" aria-hidden="true">/</span>{{ $tramite?->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Corregir ausencia' : ($tramite ? 'Editar borrador' : 'Nueva ausencia') }}</nav>
+        <h1 class="text-xl font-semibold text-brand-text">{{ $tramite?->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Corregir ausencia devuelta' : ($tramite ? 'Editar borrador de ausencia' : 'Informar o solicitar una ausencia') }}</h1>
+        <p class="mt-1 text-sm text-gray-600">Guarde los antecedentes antes de enviar. La jefatura y Gestión de Personas decidirán según la modalidad indicada.</p>
     </x-slot>
 
     @php
@@ -13,11 +13,18 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-4xl space-y-5 px-4 sm:px-6 lg:px-8">
-            @if(session('status'))
+            @if($tramite)
+                <p class="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">Estado actual: <strong>{{ $tramite->estadoTramite?->nombre }}</strong>. Al enviar, la solicitud continuará a jefatura o a Gestión de Personas según su modalidad y autoridad vigente.</p>
+                @php($devolucion = $tramite->historial()->whereIn('action_code', ['DEVOLVER_JEFATURA', 'DEVOLVER_GP'])->latest('id')->first())
+                @if($devolucion && $tramite->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION')
+                    <p role="alert" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Observación de devolución: {{ $devolucion->observation }}</p>
+                @endif
+            @endif
+            @if(session('status') && session('status_user_id') === auth()->id())
                 <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('status') }}</div>
             @endif
             @if($errors->any())
-                <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Revise los campos marcados. Los cambios pendientes todavía no se han guardado.</div>
+                <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><p class="font-semibold">Corrija lo siguiente. Los cambios pendientes todavía no se han guardado:</p><ul class="mt-2 list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
 
             <form id="ausencia-form" method="POST" action="{{ $tramite ? route('ausencias.update', $tramite) : route('ausencias.store') }}"
@@ -169,7 +176,7 @@
                     <div x-show="modoCandidato === 'nuevo'" class="mt-5 grid gap-4 sm:grid-cols-2"><div><label for="candidato_nuevo_rut" class="block text-sm font-medium text-gray-700">RUT del candidato nuevo</label><input id="candidato_nuevo_rut" name="candidato_nuevo_rut" type="text" maxlength="20" value="{{ old('candidato_nuevo_rut', $detalle?->candidato_nuevo_rut ?? '') }}" :disabled="modoCandidato !== 'nuevo'" class="mt-1 w-full rounded-md border-gray-300 text-sm focus:border-brand-primary focus:ring-brand-primary"><x-input-error :messages="$errors->get('candidato_nuevo_rut')" class="mt-1" /></div><div><label for="candidato_nuevo_nombre" class="block text-sm font-medium text-gray-700">Nombre del candidato nuevo</label><input id="candidato_nuevo_nombre" name="candidato_nuevo_nombre" type="text" maxlength="255" value="{{ old('candidato_nuevo_nombre', $detalle?->candidato_nuevo_nombre ?? '') }}" :disabled="modoCandidato !== 'nuevo'" class="mt-1 w-full rounded-md border-gray-300 text-sm focus:border-brand-primary focus:ring-brand-primary"><x-input-error :messages="$errors->get('candidato_nuevo_nombre')" class="mt-1" /></div></div>
                 </section>
 
-                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm"><p class="text-sm text-gray-600" aria-live="polite" x-text="cambios ? 'Cambios pendientes de guardar' : (guardado ? 'Información guardada' : 'Borrador nuevo sin guardar')"></p><div class="flex items-center gap-3"><a href="{{ route('ausencias.index') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Volver al listado</a><button type="submit" :disabled="!funcionarioValido || requiereConfirmacion" class="rounded-md bg-brand-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-primary-dark focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">Guardar borrador</button></div></div>
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm"><p class="text-sm text-gray-600" aria-live="polite" x-text="cambios ? 'Cambios pendientes de guardar' : (guardado ? 'Información guardada' : 'Borrador nuevo sin guardar')"></p><div class="flex flex-wrap items-center gap-3"><a href="{{ route('ausencias.index') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900">Volver al listado</a><button type="submit" :disabled="!funcionarioValido || requiereConfirmacion" class="rounded-md bg-brand-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-primary-dark focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{{ $tramite?->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Guardar correcciones' : 'Guardar borrador' }}</button>@if($tramite)<button type="submit" name="intencion" value="reenviar" :disabled="!funcionarioValido || requiereConfirmacion" class="rounded-md border border-brand-primary px-5 py-2 text-sm font-semibold text-brand-primary-dark disabled:cursor-not-allowed disabled:opacity-50">{{ $tramite->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION' ? 'Reenviar correcciones' : 'Enviar ausencia' }}</button>@endif</div></div>
             </form>
         </div>
     </div>

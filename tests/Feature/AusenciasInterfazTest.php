@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AlcanceAccesoOperativo;
+use App\Enums\TipoResponsabilidad;
 use App\Models\CalidadContractual;
 use App\Models\Estamento;
 use App\Models\MotivoAusencia;
@@ -13,6 +14,7 @@ use App\Models\TipoTramite;
 use App\Models\Tramite;
 use App\Models\TramiteAusencia;
 use App\Models\UnidadOrganizacional;
+use App\Models\UnidadResponsable;
 use App\Models\User;
 use App\Models\UserUnidadAcceso;
 use Database\Seeders\MotivosAusenciaSeeder;
@@ -489,6 +491,301 @@ class AusenciasInterfazTest extends TestCase
         $this->acceso($ajeno, $this->externa);
         $this->actingAs($ajeno)->get(route('ausencias.index', ['page' => 2]))->assertOk()
             ->assertDontSee('AUS-DEMO-')->assertViewHas('tramites', fn ($items) => $items->total() === 0);
+    }
+
+    public function test_autorizacion_interna_requiere_jefatura_y_validacion_gp_con_historial(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefe, $responsabilidad] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo();
+
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->assertSame('ENVIADA_JEFATURA', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame($responsabilidad->id, $tramite->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $this->actingAs($jefe)->get(route('ausencias.index'))->assertOk()->assertSee($tramite->codigo)->assertSee('Ausencias pendientes de jefatura');
+        $this->actingAs($jefe)->get(route('ausencias.decision', $tramite))->assertOk();
+        $this->actingAs($jefe)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+        $this->assertSame('ENVIADA_GESTION_PERSONAS', $tramite->fresh()->estadoTramite->codigo);
+
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->get(route('ausencias.index'))->assertOk()->assertSee($tramite->codigo)->assertSee('Ausencias pendientes de Gestión de Personas');
+        $this->actingAs($gp)->get(route('ausencias.decision', $tramite))->assertOk();
+        $this->actingAs($gp)->get(route('ausencias.edit', $tramite))->assertForbidden();
+        $admin = User::factory()->create(['active' => true]);
+        $admin->assignRole('Administrador');
+        $this->actingAs($admin)->get(route('ausencias.decision', $tramite))->assertForbidden();
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP'])->assertRedirect()
+            ->assertSessionHas('status', "Trámite {$tramite->codigo}: ausencia validada por Gestión de Personas. Etapa siguiente: ninguna decisión pendiente en este flujo; estado Aprobada.");
+        $this->assertSame('APROBADA', $tramite->fresh()->estadoTramite->codigo);
+        $this->actingAs($gp)->get(route('ausencias.index'))->assertOk()->assertViewHas('tramites', fn ($items) => ! $items->contains('id', $tramite->id));
+        $this->assertSame(['ENVIAR_A_JEFATURA', 'AUTORIZAR_JEFATURA', 'VALIDAR_GP'], $tramite->historial()->pluck('action_code')->filter(fn ($accion) => in_array($accion, ['ENVIAR_A_JEFATURA', 'AUTORIZAR_JEFATURA', 'VALIDAR_GP'], true))->values()->all());
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP'])->assertForbidden();
+    }
+
+    public function test_autorizacion_previa_sin_jefatura_vigente_exige_referencia_y_gp(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $tramite = $this->crearAusenciaConMotivo(['modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA']);
+        $gpInicial = User::factory()->create(['active' => true]);
+        $gpInicial->assignRole('Gestión de Personas');
+        $this->actingAs($gpInicial)->get(route('ausencias.index'))->assertOk()->assertDontSee($tramite->codigo);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertSessionHasErrors('referencia_autorizacion_previa');
+        $this->assertSame('BORRADOR', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertNull($tramite->fresh()->submitted_at);
+        $this->actingAs($this->solicitante)->put(route('ausencias.update', $tramite), [
+            ...$this->datos(), 'motivo_ausencia_id' => MotivoAusencia::query()->firstOrFail()->id,
+            'modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia 12',
+        ])->assertRedirect();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->assertSame('ENVIADA_GESTION_PERSONAS', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertNull($tramite->fresh()->ausencia->autoridad_inicial_user_id);
+        $this->assertNull($tramite->historial()->where('action_code', 'ENVIAR_A_JEFATURA')->first());
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'DEVOLVER_GP'])->assertSessionHasErrors('observacion');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'DEVOLVER_GP', 'observacion' => 'Referencia insuficiente'])->assertRedirect();
+        $this->assertSame('DEVUELTA_PARA_CORRECCION', $tramite->fresh()->estadoTramite->codigo);
+        $this->actingAs($this->solicitante)->get(route('ausencias.edit', $tramite))->assertOk()->assertSee('Referencia insuficiente');
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->assertSame('ENVIADA_GESTION_PERSONAS', $tramite->fresh()->estadoTramite->codigo);
+    }
+
+    public function test_autoridad_dinamica_revoca_jefatura_anterior_y_registra_cambio(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$anterior, $responsabilidad] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $responsabilidad->update(['vigente_hasta' => today()->subDay()]);
+        [$actual, $nueva] = $this->responsable($this->informatica);
+        $this->actingAs($anterior)->get(route('ausencias.decision', $tramite))->assertForbidden();
+        $this->actingAs($anterior)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertForbidden();
+        $this->actingAs($actual)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+        $this->assertTrue($tramite->historial()->where('action_code', 'AUTORIZAR_JEFATURA')->firstOrFail()->metadata['autoridad_cambiada']);
+        $this->assertSame($nueva->id, $tramite->historial()->where('action_code', 'AUTORIZAR_JEFATURA')->firstOrFail()->metadata['autoridad_actual_responsabilidad_id']);
+    }
+
+    public function test_subrogante_vigente_precede_a_titular_y_df016_envia_directo_a_gp(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$titular] = $this->responsable($this->informatica);
+        [$subrogante, $asignacion] = $this->responsable($this->informatica, TipoResponsabilidad::SUBROGANTE);
+        $tramite = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->assertSame($asignacion->id, $tramite->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $this->actingAs($titular)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertForbidden();
+        $this->actingAs($subrogante)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+
+        $subrogante->assignRole('Solicitante');
+        $this->acceso($subrogante, $this->informatica);
+        $otro = $this->crearAusenciaConMotivo([], $subrogante);
+        $this->actingAs($subrogante)->post(route('ausencias.enviar', $otro))->assertRedirect();
+        $this->assertSame('ENVIADA_GESTION_PERSONAS', $otro->fresh()->estadoTramite->codigo);
+        $this->assertTrue($otro->historial()->where('action_code', 'ENVIAR_A_GP')->firstOrFail()->metadata['autorizacion_jefatura_en_envio']);
+    }
+
+    public function test_jefatura_ausente_escala_al_superior_y_no_se_autoaprueba(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $ausente = User::factory()->create(['active' => true, 'persona_id' => $this->funcionario->id]);
+        $ausente->assignRole('Jefatura');
+        UnidadResponsable::query()->create([
+            'unidad_organizacional_id' => $this->informatica->id, 'persona_id' => $this->funcionario->id,
+            'tipo' => TipoResponsabilidad::TITULAR, 'puede_aprobar' => true,
+            'vigente_desde' => today()->subYear(), 'created_by' => $ausente->id,
+        ]);
+        $superior = $this->informatica->parent;
+        $superior->update(['participa_en_aprobacion' => true]);
+        [$jefeSuperior, $asignacion] = $this->responsable($superior);
+        $tramite = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->assertSame($asignacion->id, $tramite->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $this->actingAs($ausente)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertForbidden();
+        $this->actingAs($jefeSuperior)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+    }
+
+    public function test_gp_debe_confirmar_antecedente_previo_y_no_puede_validar_ausencia_propia(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $tramite = $this->crearAusenciaConMotivo([
+            'modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia',
+        ]);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP'])->assertSessionHasErrors('antecedente_validado');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP', 'antecedente_validado' => '1'])->assertRedirect();
+        $this->assertSame('APROBADA', $tramite->fresh()->estadoTramite->codigo);
+
+        $otro = $this->crearAusenciaConMotivo([
+            'modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia 2',
+        ]);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $otro))->assertRedirect();
+        $gp->update(['persona_id' => $this->funcionario->id]);
+        $this->actingAs($gp)->get(route('ausencias.decision', $otro))->assertForbidden();
+        $this->actingAs($gp)->post(route('ausencias.decidir', $otro), ['accion' => 'VALIDAR_GP', 'antecedente_validado' => '1'])->assertForbidden();
+    }
+
+    public function test_envio_sin_responsable_se_revierte_y_no_autoriza_a_terceros(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $tramite = $this->crearAusenciaConMotivo();
+        $ajeno = User::factory()->create(['active' => true]);
+        $ajeno->assignRole('Gestión de Personas');
+        $this->actingAs($ajeno)->get(route('ausencias.decision', $tramite))->assertForbidden();
+        $this->actingAs($ajeno)->post(route('ausencias.enviar', $tramite))->assertForbidden();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertSessionHasErrors('autoridad');
+        $this->assertSame('BORRADOR', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertNull($tramite->fresh()->ausencia->autoridad_inicial_at);
+        $this->assertNull($tramite->fresh()->submitted_at);
+    }
+
+    public function test_titular_sin_permiso_funcional_se_descarta_y_resuelve_subrogante_o_superior(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$titular] = $this->responsable($this->informatica);
+        $titular->removeRole('Jefatura');
+        [$subrogante, $asignacion] = $this->responsable($this->informatica, TipoResponsabilidad::SUBROGANTE);
+        $primero = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $primero))->assertRedirect();
+        $this->assertSame($asignacion->id, $primero->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $this->actingAs($titular)->post(route('ausencias.decidir', $primero), ['accion' => 'AUTORIZAR_JEFATURA'])->assertForbidden();
+
+        $subrogante->removeRole('Jefatura');
+        $superior = $this->informatica->parent;
+        $superior->update(['participa_en_aprobacion' => true]);
+        [$jefeSuperior, $asignacionSuperior] = $this->responsable($superior);
+        $segundo = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $segundo))->assertRedirect();
+        $this->assertSame($asignacionSuperior->id, $segundo->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $this->actingAs($jefeSuperior)->post(route('ausencias.decidir', $segundo), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+    }
+
+    public function test_revocacion_posterior_rechaza_decision_y_registra_autoridad_efectiva_nueva(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$titular, $asignacionTitular] = $this->responsable($this->informatica);
+        [$subrogante, $asignacionSubrogante] = $this->responsable($this->informatica, TipoResponsabilidad::SUBROGANTE);
+        $tramite = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->assertSame($asignacionSubrogante->id, $tramite->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $historialAntes = $tramite->historial()->count();
+
+        $subrogante->removeRole('Jefatura');
+        $this->actingAs($subrogante)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertForbidden();
+        $this->assertSame('ENVIADA_JEFATURA', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame($historialAntes, $tramite->historial()->count());
+        $this->actingAs($titular)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+        $this->assertSame($asignacionTitular->id, $tramite->historial()->where('action_code', 'AUTORIZAR_JEFATURA')->firstOrFail()->metadata['autoridad_actual_responsabilidad_id']);
+        $this->assertTrue($tramite->historial()->where('action_code', 'AUTORIZAR_JEFATURA')->firstOrFail()->metadata['autoridad_cambiada']);
+    }
+
+    public function test_sin_autoridad_con_permiso_el_envio_se_revierte_sin_historial(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$titular] = $this->responsable($this->informatica);
+        $titular->removeRole('Jefatura');
+        $tramite = $this->crearAusenciaConMotivo();
+        $historialAntes = $tramite->historial()->count();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertSessionHasErrors('autoridad');
+        $this->assertSame('BORRADOR', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame($historialAntes, $tramite->historial()->count());
+        $this->assertNull($tramite->fresh()->ausencia->autoridad_inicial_at);
+    }
+
+    public function test_correcciones_devueltas_se_guardan_y_reenvio_persiste_la_entrada_actual(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefatura] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->actingAs($jefatura)->post(route('ausencias.decidir', $tramite), ['accion' => 'DEVOLVER_JEFATURA', 'observacion' => 'Corregir justificación'])->assertRedirect();
+        $this->assertSame('DEVUELTA_PARA_CORRECCION', $tramite->fresh()->estadoTramite->codigo);
+
+        $this->actingAs($this->solicitante)->put(route('ausencias.update', $tramite), [...$this->datos(), 'motivo_ausencia_id' => MotivoAusencia::query()->firstOrFail()->id, 'justificacion' => 'Corrección guardada'])->assertRedirect()->assertSessionHas('status', "Trámite {$tramite->codigo}: correcciones guardadas. Etapa siguiente: reenviar la ausencia.");
+        $this->assertSame('DEVUELTA_PARA_CORRECCION', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame('Corrección guardada', $tramite->fresh()->ausencia->justificacion);
+
+        $this->actingAs($this->solicitante)->put(route('ausencias.update', $tramite), [...$this->datos(), 'motivo_ausencia_id' => MotivoAusencia::query()->firstOrFail()->id, 'justificacion' => 'Corrección reenviada', 'intencion' => 'reenviar'])->assertRedirect()->assertSessionHas('status', "Trámite {$tramite->codigo}: antecedentes guardados y ausencia reenviada. Etapa siguiente: decisión de jefatura.");
+        $this->assertSame('ENVIADA_JEFATURA', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame('Corrección reenviada', $tramite->fresh()->ausencia->justificacion);
+        $this->assertSame(1, $tramite->historial()->where('action_code', 'DEVOLVER_JEFATURA')->count());
+    }
+
+    public function test_reenvio_invalido_revierte_cambios_estado_e_historial(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefatura] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->actingAs($jefatura)->post(route('ausencias.decidir', $tramite), ['accion' => 'DEVOLVER_JEFATURA', 'observacion' => 'Corregir'])->assertRedirect();
+        $antes = $tramite->historial()->count();
+        $this->actingAs($this->solicitante)->put(route('ausencias.update', $tramite), [...$this->datos(), 'justificacion' => 'No debe persistir', 'intencion' => 'reenviar'])->assertSessionHasErrors('motivo_ausencia_id');
+        $this->assertSame('DEVUELTA_PARA_CORRECCION', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertNotSame('No debe persistir', $tramite->fresh()->ausencia->justificacion);
+        $this->assertSame($antes, $tramite->historial()->count());
+    }
+
+    public function test_reenvio_sin_permiso_de_envio_revierte_guardado_transicion_e_historial(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefatura] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo(['justificacion' => 'Antecedente original']);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->actingAs($jefatura)->post(route('ausencias.decidir', $tramite), ['accion' => 'DEVOLVER_JEFATURA', 'observacion' => 'Corregir'])->assertRedirect();
+        $antes = $tramite->fresh();
+        $historialAntes = $tramite->historial()->count();
+        $autoridadAntes = $antes->ausencia->autoridad_inicial_responsabilidad_id;
+        $this->solicitante->roles()->firstOrFail()->revokePermissionTo('ausencias.enviar');
+
+        $this->actingAs($this->solicitante)->put(route('ausencias.update', $tramite), [
+            ...$this->datos(), 'motivo_ausencia_id' => MotivoAusencia::query()->firstOrFail()->id,
+            'justificacion' => 'Cambio que debe revertirse', 'intencion' => 'reenviar',
+        ])->assertForbidden();
+
+        $this->assertSame('DEVUELTA_PARA_CORRECCION', $tramite->fresh()->estadoTramite->codigo);
+        $this->assertSame('Antecedente original', $tramite->fresh()->ausencia->justificacion);
+        $this->assertSame($autoridadAntes, $tramite->fresh()->ausencia->autoridad_inicial_responsabilidad_id);
+        $this->assertSame($historialAntes, $tramite->historial()->count());
+    }
+
+    public function test_revision_muestra_antecedentes_historial_y_calidad_solo_al_autorizador(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefatura] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo(['justificacion' => 'Antecedente ficticio']);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+
+        $this->actingAs($jefatura)->get(route('ausencias.decision', $tramite))->assertOk()
+            ->assertSee('Antecedentes de la ausencia')->assertSee('Antecedente ficticio')
+            ->assertSee('Historial de tramitación')->assertSee('Interviene como: titular');
+        $ajeno = User::factory()->create(['active' => true]);
+        $ajeno->assignRole('Jefatura');
+        $this->actingAs($ajeno)->get(route('ausencias.decision', $tramite))->assertForbidden();
+    }
+
+    private function crearAusenciaConMotivo(array $cambios = [], ?User $actor = null): Tramite
+    {
+        $this->actingAs($actor ?? $this->solicitante)->post(route('ausencias.store'), [
+            ...$this->datos(), 'motivo_ausencia_id' => MotivoAusencia::query()->firstOrFail()->id, ...$cambios,
+        ])->assertRedirect();
+
+        return Tramite::query()->whereHas('tipoTramite', fn ($query) => $query->where('codigo', 'AUSENCIA'))->latest('id')->firstOrFail();
+    }
+
+    private function responsable(UnidadOrganizacional $unidad, TipoResponsabilidad $tipo = TipoResponsabilidad::TITULAR): array
+    {
+        $user = User::factory()->create(['active' => true]);
+        $user->assignRole('Jefatura');
+        $persona = Persona::query()->create(['rut' => sprintf('9%07d-0', $user->id), 'nombres' => 'Jefatura Ficticia', 'active' => true]);
+        $user->update(['persona_id' => $persona->id]);
+        $responsabilidad = UnidadResponsable::query()->create([
+            'unidad_organizacional_id' => $unidad->id, 'persona_id' => $persona->id,
+            'tipo' => $tipo, 'puede_aprobar' => true, 'vigente_desde' => today()->subYear(), 'created_by' => $user->id,
+        ]);
+
+        return [$user, $responsabilidad];
     }
 
     private function datos(): array

@@ -14,7 +14,7 @@
                 </a>
                 <div class="hidden items-center gap-4 sm:flex lg:gap-8">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-nav-link>
-                    @canany(['crear-ausencia', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
+                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
                         <x-dropdown align="left" width="w-64">
                             <x-slot name="trigger">
                             <button type="button" :aria-expanded="open" @keydown.escape.stop="open = false" @class([
@@ -40,6 +40,11 @@
                                         <x-dropdown-link :href="route('ausencias.index')" :class="request()->routeIs('ausencias.*') ? 'bg-brand-primary-soft text-brand-primary-dark font-medium' : ''">Gestión de Ausencias</x-dropdown-link>
                                         <x-dropdown-link :href="route('ausencias.create')">Nueva ausencia</x-dropdown-link>
                                     @endcan
+                                    @canany(['ausencias.autorizar_jefatura', 'ausencias.validar_gp'])
+                                        @cannot('crear-ausencia')
+                                            <x-dropdown-link :href="route('ausencias.index')" :class="request()->routeIs('ausencias.*') ? 'bg-brand-primary-soft text-brand-primary-dark font-medium' : ''">Ausencias pendientes</x-dropdown-link>
+                                        @endcannot
+                                    @endcanany
                                     @can('reemplazos.revisar')
                                         <x-dropdown-link :href="route('gestion-personas.reemplazos.index')" :class="request()->routeIs('gestion-personas.reemplazos.*') ? 'bg-brand-primary-soft text-brand-primary-dark font-medium' : ''" :aria-current="request()->routeIs('gestion-personas.reemplazos.*') ? 'page' : null">Revisión de reemplazos</x-dropdown-link>
                                     @endcan
@@ -159,7 +164,7 @@
     </div>
     <div id="navigation-mobile" x-show="open" @keydown.escape.stop="open = false" style="display: none;" class="border-t px-4 py-3 sm:hidden">
         <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-responsive-nav-link>
-        @canany(['crear-ausencia', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
+        @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
             <section class="mt-3 border-t border-gray-100 pt-3">
                 <h2 class="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Trámites</h2>
                 @can('tramites.ver_todos')
@@ -175,6 +180,11 @@
                     <x-responsive-nav-link :href="route('ausencias.index')" :active="request()->routeIs('ausencias.index', 'ausencias.edit')">Gestión de Ausencias</x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('ausencias.create')" :active="request()->routeIs('ausencias.create')">Nueva ausencia</x-responsive-nav-link>
                 @endcan
+                @canany(['ausencias.autorizar_jefatura', 'ausencias.validar_gp'])
+                    @cannot('crear-ausencia')
+                        <x-responsive-nav-link :href="route('ausencias.index')" :active="request()->routeIs('ausencias.*')">Ausencias pendientes</x-responsive-nav-link>
+                    @endcannot
+                @endcanany
                 @can('reemplazos.revisar')
                     <x-responsive-nav-link :href="route('gestion-personas.reemplazos.index')" :active="request()->routeIs('gestion-personas.reemplazos.*')">Revisión de reemplazos</x-responsive-nav-link>
                 @endcan

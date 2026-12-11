@@ -1,6 +1,34 @@
 # Continuidad de Gestión RRHH
 
-## Entrada actual — cierre consolidado de Gestión de Ausencias V3.1-1B, 09-12-2026
+## Cierre aceptado V3.1-1C, FIX01 y FIX02 — 10-12-2026
+
+**Decisión humana:** el responsable declara V3.1-1C aceptada funcional y técnicamente en el alcance validado, según el mensaje «NEXO RRHH — Cierre formal V3.1-1C». Base: rama `feature/v2-base-limpia`, HEAD `1b3102722a7a30660e244d14d5eedd5a628ca361`; la implementación, FIX01 y FIX02 permanecen sin commit. Este cierre documental no autoriza código funcional, pruebas nuevas, intervención en DEMO, commit ni push, y no certifica preparación para producción.
+
+**Alcance implementado y aceptado:** DF-033–DF-035 y las precisiones DF-033-A/DF-035-A para Ausencias. La solicitud ordinaria se envía a la jefatura competente resuelta desde la dotación: subrogante vigente antes que titular habilitado y, si corresponde, superior competente; se excluye la propia ausencia y se bloquea el envío sin autoridad. La modalidad previamente autorizada exige referencia y pasa directamente a Gestión de Personas, sin registrar una autorización interna ficticia. La resolución inicial se conserva al enviar y la autoridad efectiva se recalcula al decidir; el historial registra cambios, actor, fechas, observaciones y transiciones. Gestión de Personas valida con rol y permiso específicos sin necesitar acceso operativo individual a la dotación. Las devoluciones permiten guardar correcciones sin cambiar el estado y reenviar datos validados y persistidos en la misma transacción que la transición; una falla revierte antecedentes, estado e historial. La revisión amplía antecedentes según autorización, mantiene separado el resumen jerárquico del expediente y muestra mensajes de confirmación vinculados a la cuenta que actuó.
+
+**Aceptación y evidencia comunicadas:** suite Feature y Unit en SQLite `:memory:` con **493 pruebas, 3.406 aserciones y cero fallos**; Pint `--test` conforme en **290 archivos**; **40/40 comprobaciones humanas finales de FIX02** conformes. RH01–RH07, incluidos RH07-A y RH07-B, se informan completados por el responsable. F01–F04 quedaron resueltos. F05 no se reprodujo tras revalidación humana y no tiene causa raíz confirmada. F06 corresponde al filtro esperado de pendientes: `TR-2026-000009` fue autorizado por la cuenta del subrogante, luego validado por la cuenta de Gestión de Personas y quedó `APROBADA`; el historial técnico identifica cuentas, no a las personas que operaron las sesiones. DEMO-01 quedó resuelta al asegurar lectura del código por `www-data`, proteger configuración sensible y comprobar rutas autenticadas. DEMO permanente fue actualizado y se informó operativo. Estas cifras y comprobaciones pertenecen a la validación previa y a la aceptación humana; no se repiten en este cierre documental.
+
+**Límites y siguiente fase:** falta comprobar compatibilidad efectiva con MySQL 8.4 y ejecutar las pruebas históricas de concurrencia MySQL en entorno aislado. La pantalla 403 institucional, consulta histórica y organización de bandejas permanecen pendientes; estas últimas pertenecen a **V3.1-1D — Integración y bandejas**, que requiere autorización independiente de alcance, archivos, acciones y verificaciones. La publicación remota sigue pendiente por autenticación GitHub. Continúan los pendientes históricos documentados, incluidos accesibilidad avanzada y observaciones de UX V3. El cierre no incorpora respaldos, contrataciones, reservas, documentos nuevos ni integraciones, ni acredita aptitud productiva.
+
+## Entrada histórica — ajuste final V3.1-1C-FIX02 antes de aceptación, 10-12-2026
+
+**Base y alcance:** rama `feature/v2-base-limpia`, HEAD `1b3102722a7a30660e244d14d5eedd5a628ca361`; se conservan los cambios sin commit de 1C, FIX01 y FIX02. Se precisan mensajes y encabezado del listado, y se incorpora una prueba focalizada del rollback por falta de permiso de envío durante el reenvío combinado. No se modifica la resolución de autoridad ni se amplían permisos. La aceptación corresponde al responsable humano tras la validación final del Tester.
+
+**F05:** en la revalidación humana el subrogante de Gestión de Personas accedió a `TR-2026-000009` y `TR-2026-000010`. El HTTP 403 original no volvió a reproducirse. La inspección de solo lectura no acreditó vencimiento de la subrogancia; la causa raíz del 403 permanece sin confirmar. No se atribuye a una modificación de permisos ni a un defecto funcional demostrado.
+
+**F06:** la base DEMO mostró que `TR-2026-000009` pasó de `ENVIADA_JEFATURA` a `ENVIADA_GESTION_PERSONAS` mediante `AUTORIZAR_JEFATURA` del subrogante (usuario 7; autoridad inicial: titular, responsabilidad 2; autoridad efectiva: subrogante, responsabilidad 4). Luego el revisor de Gestión de Personas (usuario 2) registró `VALIDAR_GP` y el trámite quedó `APROBADA`. Su exclusión posterior del listado de pendientes es el comportamiento esperado: la cuenta GP solo dispone del permiso funcional de decisión en la etapa correspondiente, conforme a DF-035-A. El historial identifica la cuenta que actuó, no a la persona que utilizó su sesión.
+
+**Alcance pendiente:** la consulta histórica de Ausencias y la organización de bandejas pertenecen a V3.1-1D; requieren alcance y autorización propios. Este ajuste no crea lectura histórica para GP ni altera el resumen jerárquico o el acceso al expediente.
+
+## Entrada histórica — implementación V3.1-1C antes de validación independiente, 09-12-2026
+
+**Base:** rama `feature/v2-base-limpia`, HEAD inicial `1b3102722a7a30660e244d14d5eedd5a628ca361`. V3.1-1B permanece aceptado localmente; su push sigue pendiente por autenticación SSH. El responsable autorizó implementar 1C y resolvió DF-033-A/DF-035-A. Se añadieron estados y transiciones propios de AUSENCIA, resolución dinámica de jefatura desde dotación, envío y reenvío, decisión de jefatura, validación de Gestión de Personas, devolución observada y trazabilidad de autoridad inicial y efectiva. La modalidad previamente autorizada va directamente a Gestión de Personas sin inventar una decisión de jefatura.
+
+**Estado de verificación:** pruebas focalizadas SQLite `:memory:`, Pint y revisión de diferencias se informan en la transferencia del Desarrollador; la suite general y aceptación corresponden al Tester. No se aplicó la migración a una base persistente, ni se modificó DEMO, ni se realizó commit o push. V3.1-1C aún no está aceptado.
+
+**Pendientes conservados:** validación efectiva en MySQL 8.4 antes del despliegue; concurrencia histórica MySQL; accesibilidad avanzada y observaciones históricas de pruebas y UX V3. No se incluyen banco, contrataciones, reservas, documentos, firma ni SIRH.
+
+## Entrada histórica — cierre consolidado de Gestión de Ausencias V3.1-1B, 09-12-2026
 
 **Decisión humana:** el responsable funcional aprueba el cierre de B06 y V3.1-1B. Base local verificada: rama `feature/v2-base-limpia`, HEAD `2a4dc7d`; los cambios de 1B permanecen sin commit. Esta entrada registra la aceptación comunicada, sin atribuir a la documentación una nueva ejecución de pruebas ni un despliegue.
 

@@ -17,6 +17,7 @@ use App\Policies\TramiteReemplazoPolicy;
 use App\Policies\UnidadOrganizacionalPolicy;
 use App\Policies\UnidadResponsablePolicy;
 use App\Policies\UserUnidadAccesoPolicy;
+use App\Services\Ausencias\AusenciaTransitionGuard;
 use App\Services\Reemplazos\ReemplazoTransitionGuard;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AnularSolicitudTransitoriaAction::class);
-        $this->app->tag([ReemplazoTransitionGuard::class], 'tramite.transition.guards');
+        $this->app->tag([ReemplazoTransitionGuard::class, AusenciaTransitionGuard::class], 'tramite.transition.guards');
     }
 
     public function boot(): void
@@ -35,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('crear-ausencia', TramiteAusenciaPolicy::class.'@create');
         Gate::define('ver-ausencia', TramiteAusenciaPolicy::class.'@view');
         Gate::define('editar-ausencia', TramiteAusenciaPolicy::class.'@update');
+        Gate::define('autorizar-jefatura-ausencia', TramiteAusenciaPolicy::class.'@authorizeChief');
+        Gate::define('validar-gp-ausencia', TramiteAusenciaPolicy::class.'@validatePeopleManagement');
         Gate::define('anular-reemplazo', TramiteReemplazoPolicy::class.'@annul');
         Gate::define('solicitar-anulacion-reemplazo', TramiteReemplazoPolicy::class.'@requestAnnulment');
         Gate::define('crear-reemplazo', TramiteReemplazoPolicy::class.'@create');

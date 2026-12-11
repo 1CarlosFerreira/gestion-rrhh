@@ -30,7 +30,7 @@ Aplicación interna del Hospital de Illapel para administrar procesos y document
 
 El sistema centraliza la tramitación administrativa de RRHH, mantiene trazabilidad de cada cambio y reutiliza capacidades comunes —autorización, estados, historial, expediente y generación documental— entre distintos procesos.
 
-La arquitectura es un monolito modular Laravel. La tabla `tramites` es la raíz transversal y cada proceso agrega su propio detalle. **Solicitud de Reemplazo es el único proceso desarrollado de extremo a extremo**: permite preparar un borrador, enviarlo a Gestión de Personas, revisarlo, generar su PDF, formalizarlo y crear la incorporación temporal del reemplazante en la dotación. Gestión de Ausencias permite crear, consultar y editar borradores; todavía no dispone de envío ni aprobación.
+La arquitectura es un monolito modular Laravel. La tabla `tramites` es la raíz transversal y cada proceso agrega su propio detalle. **Solicitud de Reemplazo es el único proceso desarrollado de extremo a extremo**: permite preparar un borrador, enviarlo a Gestión de Personas, revisarlo, generar su PDF, formalizarlo y crear la incorporación temporal del reemplazante en la dotación. Gestión de Ausencias permite crear y corregir solicitudes, enviarlas, obtener decisión de jefatura y validación de Gestión de Personas. Este alcance V3.1-1C fue aceptado funcional y técnicamente; el proceso posterior a la aprobación aún no está implementado.
 
 Permisos administrativos, feriados, licencias médicas, Horas Extraordinarias, SIRH y DocDigital no son módulos funcionales actuales. Sus menciones en documentos institucionales representan contexto o necesidades futuras, no comportamiento disponible en la aplicación.
 
@@ -38,7 +38,7 @@ Permisos administrativos, feriados, licencias médicas, Horas Extraordinarias, S
 
 El responsable humano aprobó NEXO Platform como visión institucional y el monolito modular como arquitectura objetivo. NEXO RRHH continúa como primer módulo funcional y Reemplazos V3 conserva prioridad. La [arquitectura objetivo v0.1](docs/NEXO_PLATFORM_ARQUITECTURA_V0.1.md) registra dominios, decisiones y hoja de ruta; su aprobación no implementa Core, Workflow o Connect como módulos desacoplados, ni habilita SIRH o solicitudes de soporte informático. Este README sigue describiendo el comportamiento real, la instalación y la operación del repositorio.
 
-La [especificación funcional NEXO RRHH V3.1](docs/NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) consolida el objetivo futuro basado en ausencias, respaldos y contrataciones diferenciadas. Es la fuente canónica funcional de V3.1; su alcance futuro no debe confundirse con el borrador de Ausencias ya implementado ni modifica los flujos históricos V2/V3. El cierre aceptado de V3.1-1B y sus límites constan en [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md).
+La [especificación funcional NEXO RRHH V3.1](docs/NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) consolida el objetivo futuro basado en ausencias, respaldos y contrataciones diferenciadas. Es la fuente canónica funcional de V3.1; sus fases futuras no modifican los flujos históricos V2/V3. Los cierres aceptados de V3.1-1B y V3.1-1C, con sus límites, constan en [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md).
 
 ## 2. Stack tecnológico
 
@@ -451,6 +451,7 @@ pendientes. Catálogo, permisos, instalación y pruebas se describen en
 - **Dashboard:** resumen administrativo, panel de Gestión de Personas o “Mis trámites”, según permisos.
 - **Mis trámites:** trámites abiertos de las unidades autorizadas y solicitudes que requieren atención.
 - **Reemplazos:** creación, edición, detalle, adjuntos y reenvío de solicitudes devueltas.
+- **Ausencias:** borradores, correcciones, envío, revisión de jefatura y Gestión de Personas, historial y resumen jerárquico limitado por permisos.
 - **Gestión de Personas:** bandeja de revisión, revisión administrativa, documento y formalización.
 - **Dotación:** listado por alcance, filtros, clasificación institucional, resumen de Reemplazos, altas, continuidad, edición, cierre y ficha por persona.
 - **Personas y cuentas:** listado, ficha consolidada, identidad, dotación, responsabilidades, cuenta, roles y accesos.
@@ -477,14 +478,14 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Generación de PDF con plantilla y snapshot.
 - Alta idempotente del reemplazante en dotación al formalizar.
 - Dashboards diferenciados y administración de catálogos actuales.
-- Gestión de Ausencias V3.1-1B: borradores con consulta y edición autorizadas, resumen operativo jerárquico y selector de dotación vigente con búsqueda y paginación. Sin envío ni aprobación de ausencias.
+- Gestión de Ausencias V3.1-1B: borradores con consulta y edición autorizadas, resumen operativo jerárquico y selector de dotación vigente con búsqueda y paginación. V3.1-1C, FIX01 y FIX02 aceptados: envío ordinario a jefatura competente o envío directo a Gestión de Personas con referencia previa; resolución dinámica de titular, subrogante o superior; decisiones y observaciones en historial, devolución, correcciones y reenvío transaccional. La revisión muestra antecedentes autorizados y mensajes de confirmación sin ampliar el acceso al expediente. La última validación aceptada registró 493 pruebas, 3.406 aserciones, cero fallos en SQLite, 290 archivos conformes con Pint y 40/40 comprobaciones humanas finales de FIX02.
 
 ### No implementado o pendiente
 
-- Envío, aprobación y flujo posterior de ausencias; V3.1-1C requiere autorización propia.
+- Flujo posterior a la aprobación de ausencias, incluidos respaldos, documentos y contrataciones. La consulta histórica y organización de bandejas corresponden a V3.1-1D, pendiente de autorización propia.
 - Solicitudes de permisos administrativos y feriados por funcionarios.
 - Registro y validación funcional de licencias médicas.
-- Flujo de aprobaciones jerárquicas y prevención aplicada de autoaprobación.
+- Flujo jerárquico transversal para otros procesos; Ausencias ya resuelve su jefatura competente y bloquea la decisión sobre la propia ausencia.
 - Constancia o integración con SIRH.
 - Proceso de Horas Extraordinarias.
 - Integración con DocDigital.
@@ -495,7 +496,7 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Regeneración/versionado posterior del PDF generado.
 - Desformalización o corrección transaccional posterior a una formalización.
 - Notificaciones internas y hardening operativo de producción.
-- Validación efectiva en MySQL 8.4 antes del despliegue, pruebas históricas de concurrencia MySQL, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. UX03 está diferido; UX09 no fue reproducible tras revalidación.
+- Validación efectiva en MySQL 8.4 antes de producción, pruebas históricas de concurrencia MySQL, pantalla 403 institucional, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. La publicación remota sigue pendiente por autenticación GitHub. La aceptación de V3.1-1C y su actualización en DEMO no certifican preparación para producción.
 
 Las fuentes institucionales conservadas en `docs/` contienen antecedentes externos y plantillas de referencia. No deben interpretarse como evidencia de que sus procesos estén implementados.
 
@@ -760,6 +761,10 @@ docker compose exec app php artisan optimize:clear
 ### Errores de escritura
 
 Use las instrucciones de permisos de la sección de instalación y confirme que el volumen del proyecto está montado en `/var/www/html`. No solucione permisos con `777`.
+
+### Código ilegible tras una actualización
+
+El código PHP y los directorios que lo contienen deben ser legibles y transitables por el usuario del proceso PHP (`www-data` en Compose). Como referencia, archivos de código `644` y directorios `755` funcionan cuando no se requiere escritura; `600` en archivos de código de otro propietario impide que PHP los cargue. Mantenga `.env`, claves y configuración sensible con permisos restringidos y fuera de cualquier corrección masiva de permisos del código. Antes de publicar una actualización, compruebe como `www-data` la lectura de las clases modificadas y la travesía de sus directorios. Después, compruebe rutas autenticadas del flujo actualizado con cuentas de prueba y verifique que los rechazos de acceso esperados sigan siendo `403`.
 
 ## 19. Estructura relevante del repositorio
 

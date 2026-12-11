@@ -4,11 +4,12 @@ namespace App\Policies;
 
 use App\Models\Tramite;
 use App\Models\User;
+use App\Services\Ausencias\AutoridadAusenciaService;
 use App\Services\Ausencias\ContextoAusenciaService;
 
 class TramiteAusenciaPolicy
 {
-    public function __construct(private readonly ContextoAusenciaService $contexto) {}
+    public function __construct(private readonly ContextoAusenciaService $contexto, private readonly AutoridadAusenciaService $autoridad) {}
 
     public function create(User $actor): bool
     {
@@ -35,6 +36,28 @@ class TramiteAusenciaPolicy
     public function update(User $actor, Tramite $tramite): bool
     {
         return $actor->hasRole('Solicitante') && $actor->can('ausencias.editar')
-            && $tramite->estadoTramite?->codigo === 'BORRADOR' && $this->view($actor, $tramite);
+            && in_array($tramite->estadoTramite?->codigo, ['BORRADOR', 'DEVUELTA_PARA_CORRECCION'], true) && $this->view($actor, $tramite);
+    }
+
+    public function authorizeChief(User $actor, Tramite $tramite): bool
+    {
+        if (! $actor->active || ! $actor->can('ausencias.autorizar_jefatura')
+            || $tramite->tipoTramite?->codigo !== 'AUSENCIA'
+            || $tramite->estadoTramite?->codigo !== 'ENVIADA_JEFATURA'
+            || $tramite->ausencia === null || $tramite->ausencia->funcionario_id === $actor->persona_id) {
+            return false;
+        }
+
+        return $this->autoridad->resolver($tramite->ausencia)?->persona?->user?->is($actor) === true;
+    }
+
+    public function validatePeopleManagement(User $actor, Tramite $tramite): bool
+    {
+        return $actor->active && $actor->hasRole('Gestión de Personas')
+            && $actor->can('ausencias.validar_gp')
+            && $tramite->tipoTramite?->codigo === 'AUSENCIA'
+            && $tramite->estadoTramite?->codigo === 'ENVIADA_GESTION_PERSONAS'
+            && $tramite->ausencia !== null
+            && $tramite->ausencia->funcionario_id !== $actor->persona_id;
     }
 }

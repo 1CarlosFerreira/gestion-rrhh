@@ -36,6 +36,7 @@ class GuardarBorradorAusenciaRequest extends FormRequest
             'candidato_nuevo_nombre' => ['nullable', 'string', 'max:255'],
             'created_by' => ['prohibited'],
             'estado_tramite_id' => ['prohibited'],
+            'intencion' => ['nullable', 'in:reenviar'],
         ];
     }
 

@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Actions\Ausencias\ActualizarBorradorAusencia;
 use App\Actions\Ausencias\CrearBorradorAusencia;
+use App\Actions\Ausencias\TransicionarAusencia;
 use App\Http\Requests\Ausencias\BuscarCandidatosAusenciaRequest;
 use App\Http\Requests\Ausencias\BuscarFuncionariosAusenciaRequest;
+use App\Http\Requests\Ausencias\DecidirAusenciaRequest;
 use App\Http\Requests\Ausencias\GuardarBorradorAusenciaRequest;
 use App\Models\MotivoAusencia;
 use App\Models\Persona;
 use App\Models\PersonaUnidadVinculo;
 use App\Models\Tramite;
 use App\Policies\TramiteAusenciaPolicy;
+use App\Services\Ausencias\AutoridadAusenciaService;
 use App\Services\Ausencias\ContextoAusenciaService;
 use App\Support\Rut\Rut;
 use Illuminate\Http\JsonResponse;
@@ -26,21 +29,29 @@ class AusenciaController extends Controller
     public function index(Request $request, ContextoAusenciaService $contexto): View
     {
         $user = $request->user();
-        abort_unless($user->active && $user->can('ausencias.ver'), 403);
+        abort_unless($user->active && ($user->can('ausencias.ver') || $user->can('ausencias.autorizar_jefatura') || ($user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp'))), 403);
         $solicitantes = $contexto->contextosSolicitantes($user)->pluck('id');
         $dotaciones = $contexto->unidadesConResumen($user)->pluck('id');
-        abort_if($solicitantes->isEmpty() && $dotaciones->isEmpty(), 403);
-
-        $tramites = Tramite::query()
+        $candidatos = Tramite::query()
             ->whereHas('tipoTramite', fn ($query) => $query->where('codigo', 'AUSENCIA'))
-            ->whereHas('estadoTramite', fn ($query) => $query->where('codigo', 'BORRADOR'))
             ->whereHas('ausencia')
             ->where(fn ($query) => $query->whereIn('unidad_organizacional_id', $solicitantes)
-                ->orWhereHas('ausencia', fn ($detalle) => $detalle->whereIn('unidad_dotacion_id', $dotaciones)))
-            ->with(['estadoTramite', 'unidadOrganizacional', 'ausencia.funcionario', 'ausencia.unidadDotacion'])
+                ->orWhereHas('ausencia', fn ($detalle) => $detalle->whereIn('unidad_dotacion_id', $dotaciones))
+                ->orWhereHas('estadoTramite', fn ($estado) => $estado->whereIn('codigo', ['ENVIADA_JEFATURA', 'ENVIADA_GESTION_PERSONAS'])))
+            ->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia.funcionario', 'ausencia.unidadDotacion'])
+            ->get();
+        $ids = $candidatos->filter(fn ($tramite) => $contexto->puedeVerResumen($user, $tramite->unidadOrganizacional, $tramite->ausencia->unidadDotacion)
+            || Gate::forUser($user)->allows('autorizar-jefatura-ausencia', $tramite)
+            || Gate::forUser($user)->allows('validar-gp-ausencia', $tramite))->pluck('id');
+        abort_if($ids->isEmpty() && $solicitantes->isEmpty() && $dotaciones->isEmpty() && ! $user->can('ausencias.autorizar_jefatura') && ! $user->can('ausencias.validar_gp'), 403);
+        $tramites = Tramite::query()->whereIn('id', $ids)
+            ->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia.funcionario', 'ausencia.unidadDotacion'])
             ->latest('updated_at')->paginate(15);
+        $perfilListado = $user->can('ausencias.ver') ? 'general'
+            : ($user->can('ausencias.autorizar_jefatura') && $user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp') ? 'ambas'
+                : ($user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp') ? 'gp' : 'jefatura'));
 
-        return view('ausencias.index', compact('tramites'));
+        return view('ausencias.index', compact('tramites', 'perfilListado'));
     }
 
     public function resumen(Request $request, Tramite $tramite, TramiteAusenciaPolicy $policy): View
@@ -62,7 +73,7 @@ class AusenciaController extends Controller
     {
         $tramite = $crear->execute($request->validated(), $request->user());
 
-        return redirect()->route('ausencias.edit', $tramite)->with('status', 'Borrador de ausencia guardado.');
+        return redirect()->route('ausencias.edit', $tramite)->with('status', "Trámite {$tramite->codigo}: borrador guardado. Etapa siguiente: completar antecedentes y enviar.")->with('status_user_id', $request->user()->id);
     }
 
     public function edit(Request $request, Tramite $tramite, ContextoAusenciaService $contexto): View
@@ -72,11 +83,66 @@ class AusenciaController extends Controller
         return $this->form($request, $contexto, $tramite->load(['ausencia.funcionario', 'ausencia.candidatoRegistrado', 'ausencia.unidadDotacion', 'unidadOrganizacional']));
     }
 
-    public function update(GuardarBorradorAusenciaRequest $request, Tramite $tramite, ActualizarBorradorAusencia $actualizar): RedirectResponse
+    public function update(GuardarBorradorAusenciaRequest $request, Tramite $tramite, ActualizarBorradorAusencia $actualizar, TransicionarAusencia $transicionar): RedirectResponse
     {
-        $actualizar->execute($tramite, $request->validated(), $request->user());
+        $datos = $request->validated();
+        $reenviar = ($datos['intencion'] ?? null) === 'reenviar';
+        unset($datos['intencion']);
+        if ($reenviar) {
+            $resultado = $transicionar->guardarYEnviar($tramite, $datos, $request->user(), $actualizar);
 
-        return redirect()->route('ausencias.edit', $tramite)->with('status', 'Cambios del borrador guardados.');
+            return redirect()->route('ausencias.index')->with('status', "Trámite {$tramite->codigo}: antecedentes guardados y ausencia reenviada. Etapa siguiente: {$this->etapaEnvio($resultado)}.")->with('status_user_id', $request->user()->id);
+        }
+
+        $actualizar->execute($tramite, $datos, $request->user());
+
+        $mensaje = $tramite->estadoTramite?->codigo === 'DEVUELTA_PARA_CORRECCION'
+            ? "Trámite {$tramite->codigo}: correcciones guardadas. Etapa siguiente: reenviar la ausencia."
+            : "Trámite {$tramite->codigo}: borrador guardado. Etapa siguiente: enviar la ausencia.";
+
+        return redirect()->route('ausencias.edit', $tramite)->with('status', $mensaje)->with('status_user_id', $request->user()->id);
+    }
+
+    public function enviar(Request $request, Tramite $tramite, TransicionarAusencia $accion): RedirectResponse
+    {
+        $resultado = $accion->enviar($tramite, $request->user());
+
+        return redirect()->route('ausencias.index')->with('status', "Trámite {$tramite->codigo}: ausencia enviada. Etapa siguiente: {$this->etapaEnvio($resultado)}.")->with('status_user_id', $request->user()->id);
+    }
+
+    public function decision(Request $request, Tramite $tramite, AutoridadAusenciaService $autoridades): View
+    {
+        $tramite->load(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'creador.persona', 'ausencia.funcionario', 'ausencia.unidadDotacion', 'ausencia.motivo', 'ausencia.candidatoRegistrado']);
+        abort_unless(Gate::forUser($request->user())->allows('autorizar-jefatura-ausencia', $tramite)
+            || Gate::forUser($request->user())->allows('validar-gp-ausencia', $tramite), 403);
+
+        $tramite->load(['historial.usuario.persona', 'historial.estadoDestino']);
+        $vinculo = PersonaUnidadVinculo::query()->with(['estamento', 'calidadContractual'])
+            ->where('persona_id', $tramite->ausencia->funcionario_id)
+            ->where('unidad_organizacional_id', $tramite->ausencia->unidad_dotacion_id)
+            ->vigentesEn($tramite->ausencia->fecha_desde)->orderByDesc('vigente_desde')->first();
+        $puedeVerAdjuntos = $request->user()->can('tramites.adjuntos.descargar') && Gate::forUser($request->user())->allows('view', $tramite);
+        $adjuntos = $puedeVerAdjuntos ? $tramite->adjuntos()->with('tipoDocumento')->get() : collect();
+        $autoridad = $tramite->estadoTramite?->codigo === 'ENVIADA_JEFATURA'
+            ? $autoridades->resolver($tramite->ausencia) : null;
+        $calidadAutoridad = $autoridad?->persona?->user?->is($request->user())
+            ? ($autoridad->unidad_organizacional_id === $tramite->ausencia->unidad_dotacion_id ? $autoridad->tipo->value : 'SUPERIOR_COMPETENTE') : null;
+
+        return view('ausencias.decision', compact('tramite', 'vinculo', 'adjuntos', 'calidadAutoridad'));
+    }
+
+    public function decidir(DecidirAusenciaRequest $request, Tramite $tramite, TransicionarAusencia $accion): RedirectResponse
+    {
+        $datos = $request->validated();
+        $accion->decidir($tramite, $request->user(), $datos['accion'], $datos['observacion'] ?? null, (bool) ($datos['antecedente_validado'] ?? false));
+
+        $mensaje = match ($datos['accion']) {
+            'AUTORIZAR_JEFATURA' => "Trámite {$tramite->codigo}: ausencia autorizada por jefatura. Etapa siguiente: validación de Gestión de Personas.",
+            'VALIDAR_GP' => "Trámite {$tramite->codigo}: ausencia validada por Gestión de Personas. Etapa siguiente: ninguna decisión pendiente en este flujo; estado Aprobada.",
+            default => "Trámite {$tramite->codigo}: ausencia devuelta con observación. Etapa siguiente: corrección por el solicitante.",
+        };
+
+        return redirect()->route('ausencias.index')->with('status', $mensaje)->with('status_user_id', $request->user()->id);
     }
 
     public function funcionarios(BuscarFuncionariosAusenciaRequest $request, ContextoAusenciaService $contexto): JsonResponse
@@ -203,5 +269,11 @@ class AusenciaController extends Controller
     private function rutProtegido(string $rut): string
     {
         return '***'.mb_substr($rut, -4);
+    }
+
+    private function etapaEnvio(Tramite $tramite): string
+    {
+        return $tramite->estadoTramite?->codigo === 'ENVIADA_GESTION_PERSONAS'
+            ? 'validación de Gestión de Personas' : 'decisión de jefatura';
     }
 }

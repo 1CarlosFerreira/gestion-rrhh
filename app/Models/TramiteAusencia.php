@@ -36,8 +36,13 @@ class TramiteAusencia extends Model
         return $this->belongsTo(Persona::class, 'candidato_persona_id');
     }
 
+    public function autoridadInicial(): BelongsTo
+    {
+        return $this->belongsTo(UnidadResponsable::class, 'autoridad_inicial_responsabilidad_id');
+    }
+
     protected function casts(): array
     {
-        return ['fecha_desde' => 'date', 'fecha_hasta' => 'date'];
+        return ['fecha_desde' => 'date', 'fecha_hasta' => 'date', 'autoridad_inicial_at' => 'datetime'];
     }
 }
