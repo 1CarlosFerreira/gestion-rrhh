@@ -448,7 +448,7 @@ pendientes. Catálogo, permisos, instalación y pruebas se describen en
 ## 11. Pantallas principales
 
 - **Login y perfil:** acceso por correo/RUT, recuperación y actualización de credenciales.
-- **Dashboard:** resumen administrativo, panel de Gestión de Personas o “Mis trámites”, según permisos.
+- **Dashboard:** resumen administrativo, panel de Gestión de Personas o “Mis trámites”, según permisos, más panel operativo de Ausencias para capacidades efectivas. Su rediseño global permanece diferido.
 - **Mis trámites:** trámites abiertos de las unidades autorizadas y solicitudes que requieren atención.
 - **Reemplazos:** creación, edición, detalle, adjuntos y reenvío de solicitudes devueltas.
 - **Ausencias:** borradores, correcciones, envío, revisión de jefatura y Gestión de Personas, historial y resumen jerárquico limitado por permisos.
@@ -478,11 +478,11 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Generación de PDF con plantilla y snapshot.
 - Alta idempotente del reemplazante en dotación al formalizar.
 - Dashboards diferenciados y administración de catálogos actuales.
-- Gestión de Ausencias V3.1-1B: borradores con consulta y edición autorizadas, resumen operativo jerárquico y selector de dotación vigente con búsqueda y paginación. V3.1-1C, FIX01 y FIX02 aceptados: envío ordinario a jefatura competente o envío directo a Gestión de Personas con referencia previa; resolución dinámica de titular, subrogante o superior; decisiones y observaciones en historial, devolución, correcciones y reenvío transaccional. La revisión muestra antecedentes autorizados y mensajes de confirmación sin ampliar el acceso al expediente. La última validación aceptada registró 493 pruebas, 3.406 aserciones, cero fallos en SQLite, 290 archivos conformes con Pint y 40/40 comprobaciones humanas finales de FIX02.
+- Gestión de Ausencias V3.1-1B: borradores con consulta y edición autorizadas, resumen operativo jerárquico y selector de dotación vigente con búsqueda y paginación. V3.1-1C, FIX01 y FIX02 aceptados: envío ordinario a jefatura competente o envío directo a Gestión de Personas con referencia previa; resolución dinámica de titular, subrogante o superior; decisiones y observaciones en historial, devolución, correcciones y reenvío transaccional. La revisión muestra antecedentes autorizados y mensajes de confirmación sin ampliar el acceso al expediente. V3.1-1D incorpora bandejas, Dashboard, filtros y consulta histórica de Ausencias conforme a DF-036/DF-037. La Fase 1 quedó aceptada funcionalmente el 15-12-2026 con observaciones visuales diferidas. La última validación técnica aceptada de FIX02 registró **501 pruebas, 3.496 aserciones, cero fallos** en SQLite `:memory:` y **292 archivos conformes con Pint**. FIX01 redujo de 6.079 a 85 consultas SQL para 1.000 solicitudes ficticias de jefatura en SQLite. FIX02 está instalado en DEMO permanente; el rediseño global del Dashboard y UX-1D-01 siguen pendientes como deuda de experiencia de usuario.
 
 ### No implementado o pendiente
 
-- Flujo posterior a la aprobación de ausencias, incluidos respaldos, documentos y contrataciones. La consulta histórica y organización de bandejas corresponden a V3.1-1D, pendiente de autorización propia.
+- Flujo posterior a la aprobación de ausencias, incluidos respaldos, documentos y contrataciones. **Fase 2 — Banco de Respaldos** es el siguiente incremento funcional, pendiente de planificación y autorización de implementación propias.
 - Solicitudes de permisos administrativos y feriados por funcionarios.
 - Registro y validación funcional de licencias médicas.
 - Flujo jerárquico transversal para otros procesos; Ausencias ya resuelve su jefatura competente y bloquea la decisión sobre la propia ausencia.
@@ -496,7 +496,7 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Regeneración/versionado posterior del PDF generado.
 - Desformalización o corrección transaccional posterior a una formalización.
 - Notificaciones internas y hardening operativo de producción.
-- Validación efectiva en MySQL 8.4 antes de producción, pruebas históricas de concurrencia MySQL, pantalla 403 institucional, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. La publicación remota sigue pendiente por autenticación GitHub. La aceptación de V3.1-1C y su actualización en DEMO no certifican preparación para producción.
+- Validación efectiva en MySQL 8.4 antes de producción, pruebas históricas de concurrencia MySQL, rendimiento integral del Dashboard, pantalla 403 institucional, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. La publicación remota sigue pendiente por autenticación GitHub. La aceptación funcional de Fase 1 y su actualización en DEMO no certifican preparación para producción. DF-038–DF-041 son propuestas diferidas, sin aprobación funcional individual ni autorización de implementación.
 
 Las fuentes institucionales conservadas en `docs/` contienen antecedentes externos y plantillas de referencia. No deben interpretarse como evidencia de que sus procesos estén implementados.
 

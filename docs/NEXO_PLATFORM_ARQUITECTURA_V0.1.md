@@ -8,6 +8,12 @@ NEXO Platform es la visión para una plataforma institucional modular de solicit
 
 El repositorio actual es `gestion-rrhh`, una aplicación Laravel con MySQL y Docker Compose. Reemplazos es el primer proceso funcional; V2 histórico dispone de documento y formalización, mientras que PDF y formalización V3 siguen pendientes. No existen módulos funcionales de soporte informático ni integraciones activas con SIRH o DocDigital. La auditoría NEXO-RRHH-AUD-2026-001 y la revisión posterior identificaron acoplamientos RRHH en `Tramite`, `Persona`, `ConsultarTramites` y `TramitePolicy`. Esta definición no acredita pruebas del incremento UX-A/UX-B.
 
+**Continuidad funcional al 15-12-2026:** el responsable cerró funcionalmente la Fase 1 de NEXO RRHH, incluida V3.1-1D, con observaciones visuales diferidas. La Fase 2 — Banco de Respaldos es el siguiente incremento funcional propuesto para planificación; este estado no altera las ADR ni autoriza su implementación. [Continuidad RRHH](CONTINUIDAD_GESTION_RRHH.md) conserva evidencia, límites y estado Git; README describe las capacidades vigentes.
+
+### Propuesta diferida de arquitectura de interfaz
+
+La revisión visual de FIX02 mostró que simplificar Ausencias dentro del Dashboard no resuelve la jerarquía global: el panel de Reemplazos puede ocupar la primera pantalla aun sin tareas pendientes. Se conserva para evaluación posterior la propuesta de un Dashboard integrado que priorice tareas efectivas entre procesos, indicadores compactos y no duplicados, accesos autorizados, navegación lateral adaptable, componentes visuales compartidos, terminología explícita y estados vacíos compactos. Laravel, Blade, Tailwind, Alpine y la identidad visual actual siguen siendo la base propuesta. La presentación no otorga permisos ni modifica DF-032–DF-037, el esquema o el motor de autorizaciones. La propuesta no afirma que existan otros módulos funcionales; cualquier intervención requerirá fase, alcance, archivos y verificaciones aprobados por separado. DF-038–DF-041 continúan como propuestas diferidas sin aprobación funcional individual.
+
 ## Identidad del ecosistema
 
 | Nombre | Responsabilidad | Estado en este repositorio |

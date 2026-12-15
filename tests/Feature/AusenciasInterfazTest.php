@@ -17,8 +17,10 @@ use App\Models\UnidadOrganizacional;
 use App\Models\UnidadResponsable;
 use App\Models\User;
 use App\Models\UserUnidadAcceso;
+use App\Services\Ausencias\ConsultarBandejasAusencia;
 use Database\Seeders\MotivosAusenciaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -763,6 +765,204 @@ class AusenciasInterfazTest extends TestCase
         $ajeno = User::factory()->create(['active' => true]);
         $ajeno->assignRole('Jefatura');
         $this->actingAs($ajeno)->get(route('ausencias.decision', $tramite))->assertForbidden();
+    }
+
+    public function test_bandejas_dashboard_e_historial_respetan_autoridad_y_filtros(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefe, $responsabilidad] = $this->responsable($this->informatica);
+        $tramite = $this->crearAusenciaConMotivo(['justificacion' => 'Antecedente reservado ficticio']);
+        $this->actingAs($this->solicitante)->get(route('ausencias.index', ['bandeja' => 'por_completar']))->assertSee($tramite->codigo);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $this->actingAs($jefe)->get(route('dashboard'))->assertSee('Autorizar ausencias')
+            ->assertViewHas('panelAusencias', fn ($panel) => $panel['atencion'] === 1);
+        $this->actingAs($jefe)->get(route('ausencias.index', ['bandeja' => 'por_decidir', 'buscar' => $tramite->codigo]))
+            ->assertSee($tramite->codigo)->assertDontSee('Antecedente reservado ficticio')->assertViewHas('tramites', fn ($items) => $items->total() === 1);
+        $this->actingAs($jefe)->get(route('ausencias.index', ['bandeja' => 'por_decidir', 'unidad' => $this->externa->id]))
+            ->assertViewHas('tramites', fn ($items) => $items->total() === 0);
+        $this->actingAs($jefe)->post(route('ausencias.decidir', $tramite), ['accion' => 'AUTORIZAR_JEFATURA'])->assertRedirect();
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->get(route('ausencias.index', ['bandeja' => 'por_validar']))->assertSee($tramite->codigo);
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP'])->assertRedirect();
+        $this->actingAs($gp)->get(route('ausencias.index', ['bandeja' => 'historial']))->assertSee($tramite->codigo);
+        $this->actingAs($gp)->get(route('ausencias.historial', $tramite))->assertOk()->assertSee('Historial de tramitación')->assertDontSee('Autorizar como jefatura');
+        $this->actingAs($jefe)->get(route('ausencias.historial', $tramite))->assertOk();
+        $responsabilidad->update(['vigente_hasta' => today()->subDay()]);
+        $this->actingAs($jefe)->get(route('ausencias.historial', $tramite))->assertForbidden();
+        $this->actingAs($jefe)->get(route('ausencias.index', ['bandeja' => 'historial']))->assertDontSee($tramite->codigo);
+        $this->actingAs($gp)->get(route('ausencias.historial', $tramite))->assertOk();
+    }
+
+    public function test_dashboard_distingue_correcciones_de_borradores_y_enlaza_la_bandeja_filtrada(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$jefe] = $this->responsable($this->informatica);
+        $borrador = $this->crearAusenciaConMotivo();
+        $devuelta = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $devuelta))->assertRedirect();
+        $this->actingAs($jefe)->post(route('ausencias.decidir', $devuelta), [
+            'accion' => 'DEVOLVER_JEFATURA', 'observacion' => 'Corrección ficticia requerida',
+        ])->assertRedirect();
+
+        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()
+            ->assertViewHas('panelAusencias', fn ($panel) => $panel['atencion'] === 1 && $panel['en_tramite'] === 0
+                && $panel['tareas']->first()['cantidad'] === 1)
+            ->assertSee('Corregir solicitudes')
+            ->assertSee(route('ausencias.index', ['bandeja' => 'por_completar', 'estado' => 'DEVUELTA_PARA_CORRECCION']))
+            ->assertDontSee($borrador->codigo);
+        $this->actingAs($this->solicitante)->get(route('ausencias.index', [
+            'bandeja' => 'por_completar', 'estado' => 'DEVUELTA_PARA_CORRECCION',
+        ]))->assertViewHas('tramites', fn ($items) => $items->total() === 1);
+    }
+
+    public function test_dashboard_muestra_capacidades_multiples_y_estado_vacio_sin_exponer_administrador(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        [$operador] = $this->responsable($this->informatica);
+        $operador->assignRole(['Solicitante', 'Gestión de Personas']);
+        $this->acceso($operador, $this->informatica);
+        $this->actingAs($operador)->get(route('dashboard'))->assertOk()
+            ->assertSee('No tienes tareas pendientes de Ausencias.');
+
+        $ordinaria = $this->crearAusenciaConMotivo();
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $ordinaria))->assertRedirect();
+        $previa = $this->crearAusenciaConMotivo([
+            'modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia',
+        ]);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $previa))->assertRedirect();
+
+        $this->actingAs($operador)->get(route('dashboard'))->assertOk()
+            ->assertViewHas('panelAusencias', fn ($panel) => $panel['atencion'] === 2
+                && $panel['tareas']->pluck('cantidad')->all() === [0, 1, 1])
+            ->assertSee('Autorizar ausencias')->assertSee('Validar ausencias')
+            ->assertSee(route('ausencias.index', ['bandeja' => 'por_decidir']), false)
+            ->assertSee(route('ausencias.index', ['bandeja' => 'por_validar']), false);
+
+        $admin = User::factory()->create(['active' => true]);
+        $admin->assignRole('Administrador');
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()
+            ->assertDontSee('Panel operativo de Ausencias')->assertDontSee('Mis tareas pendientes');
+    }
+
+    public function test_historial_no_se_concede_a_administrador_ni_a_gp_sobre_ausencia_propia(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $tramite = $this->crearAusenciaConMotivo(['modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia']);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP', 'antecedente_validado' => '1'])->assertRedirect();
+        $admin = User::factory()->create(['active' => true]);
+        $admin->assignRole('Administrador');
+        $this->actingAs($admin)->get(route('ausencias.historial', $tramite))->assertForbidden();
+        $gp->update(['persona_id' => $this->funcionario->id]);
+        $this->actingAs($gp)->get(route('ausencias.historial', $tramite))->assertForbidden();
+        $this->actingAs($gp)->get(route('ausencias.index', ['bandeja' => 'historial']))->assertDontSee($tramite->codigo);
+        $this->actingAs($this->solicitante)->get(route('ausencias.historial', $tramite))->assertOk();
+        $this->actingAs($this->solicitante)->get(route('ausencias.decision', $tramite))->assertForbidden();
+    }
+
+    public function test_cuenta_con_roles_multiples_conserva_vias_legitimas_sin_duplicar_bandeja(): void
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $tramite = $this->crearAusenciaConMotivo(['modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia']);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP', 'antecedente_validado' => '1'])->assertRedirect();
+
+        $this->solicitante->assignRole('Gestión de Personas');
+        $this->solicitante->update(['persona_id' => $this->funcionario->id]);
+        $this->actingAs($this->solicitante)->get(route('ausencias.index', ['bandeja' => 'historial']))
+            ->assertOk()->assertSee($tramite->codigo)->assertViewHas('tramites', fn ($items) => $items->total() === 1);
+        $this->actingAs($this->solicitante)->get(route('ausencias.historial', $tramite))->assertOk();
+        $this->actingAs($this->solicitante)->get(route('ausencias.decision', $tramite))->assertForbidden();
+    }
+
+    public function test_historial_cambia_de_titular_a_subrogante_y_preserva_acceso_de_solicitante(): void
+    {
+        $tramite = $this->aprobarAusenciaFicticia();
+        [$titular] = $this->responsable($this->informatica);
+        $this->actingAs($titular)->get(route('ausencias.historial', $tramite))->assertOk();
+        [$subrogante, $primeraSubrogancia] = $this->responsable($this->informatica, TipoResponsabilidad::SUBROGANTE);
+        $this->actingAs($subrogante)->get(route('ausencias.historial', $tramite))->assertOk();
+        $this->actingAs($titular)->get(route('ausencias.historial', $tramite))->assertForbidden();
+        $primeraSubrogancia->update(['vigente_hasta' => today()->subDay()]);
+        [$nuevoSubrogante] = $this->responsable($this->informatica, TipoResponsabilidad::SUBROGANTE);
+        $this->actingAs($subrogante)->get(route('ausencias.historial', $tramite))->assertForbidden();
+        $this->actingAs($nuevoSubrogante)->get(route('ausencias.historial', $tramite))->assertOk();
+
+        $subrogante->assignRole('Solicitante');
+        $this->acceso($subrogante, $this->informatica);
+        $this->actingAs($subrogante)->get(route('ausencias.historial', $tramite))->assertOk();
+        $this->actingAs($subrogante)->get(route('ausencias.index', ['bandeja' => 'historial']))
+            ->assertViewHas('tramites', fn ($items) => $items->total() === 1);
+    }
+
+    public function test_historial_del_superior_competente_se_revoca_al_perder_competencia(): void
+    {
+        $tramite = $this->aprobarAusenciaFicticia();
+        $superior = $this->informatica->parent;
+        $superior->update(['participa_en_aprobacion' => true]);
+        [$jefeSuperior, $responsabilidad] = $this->responsable($superior);
+        $this->actingAs($jefeSuperior)->get(route('ausencias.historial', $tramite))->assertOk();
+        $responsabilidad->update(['vigente_hasta' => today()->subDay()]);
+        $this->actingAs($jefeSuperior)->get(route('ausencias.historial', $tramite))->assertForbidden();
+        $this->actingAs($jefeSuperior)->get(route('ausencias.index', ['bandeja' => 'historial']))
+            ->assertViewHas('tramites', fn ($items) => $items->total() === 0);
+    }
+
+    public function test_consulta_optimizada_coincide_con_policy_y_no_crece_en_sql_por_tramite(): void
+    {
+        [$jefe] = $this->responsable($this->informatica);
+        $tipo = TipoTramite::query()->where('codigo', 'AUSENCIA')->sole();
+        $estado = $tipo->estados()->where('codigo', 'ENVIADA_JEFATURA')->sole();
+        $consultas = 0;
+        DB::listen(function () use (&$consultas): void {
+            $consultas++;
+        });
+        $medidas = [];
+        foreach ([5, 25] as $cantidad) {
+            while (TramiteAusencia::query()->count() < $cantidad) {
+                $indice = TramiteAusencia::query()->count() + 1;
+                $tramite = Tramite::query()->create([
+                    'public_id' => (string) Str::ulid(), 'codigo' => 'SYN-'.str_pad((string) $indice, 5, '0', STR_PAD_LEFT),
+                    'tipo_tramite_id' => $tipo->id, 'estado_tramite_id' => $estado->id,
+                    'unidad_organizacional_id' => $this->informatica->id, 'created_by' => $this->solicitante->id,
+                ]);
+                TramiteAusencia::query()->create([
+                    'tramite_id' => $tramite->id, 'unidad_dotacion_id' => $this->informatica->id,
+                    'funcionario_id' => $this->funcionario->id, 'fecha_desde' => today(),
+                    'fecha_hasta' => today()->addDay(), 'modalidad_entrada' => 'SOLICITUD_AUTORIZACION',
+                ]);
+            }
+            $consultas = 0;
+            $ids = app(ConsultarBandejasAusencia::class)->ids($jefe, 'por_decidir');
+            $medidas[$cantidad] = $consultas;
+            $this->assertCount($cantidad, $ids);
+            $individuales = Tramite::query()->whereIn('id', $ids)->with(['tipoTramite', 'estadoTramite', 'ausencia.funcionario', 'ausencia.unidadDotacion'])
+                ->get()->filter(fn ($tramite) => Gate::forUser($jefe)->allows('autorizar-jefatura-ausencia', $tramite))->pluck('id')->all();
+            $this->assertEqualsCanonicalizing($individuales, $ids);
+        }
+        $this->assertLessThanOrEqual($medidas[5] + 10, $medidas[25]);
+        $jefe->removeRole('Jefatura');
+        $this->assertSame([], app(ConsultarBandejasAusencia::class)->ids($jefe, 'por_decidir'));
+        $this->assertFalse(Gate::forUser($jefe)->allows('autorizar-jefatura-ausencia', $tramite));
+    }
+
+    private function aprobarAusenciaFicticia(): Tramite
+    {
+        $this->seed(MotivosAusenciaSeeder::class);
+        $tramite = $this->crearAusenciaConMotivo([
+            'modalidad_entrada' => 'PREVIAMENTE_AUTORIZADA', 'referencia_autorizacion_previa' => 'Acta ficticia',
+        ]);
+        $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
+        $gp = User::factory()->create(['active' => true]);
+        $gp->assignRole('Gestión de Personas');
+        $this->actingAs($gp)->post(route('ausencias.decidir', $tramite), ['accion' => 'VALIDAR_GP', 'antecedente_validado' => '1'])->assertRedirect();
+
+        return $tramite->fresh();
     }
 
     private function crearAusenciaConMotivo(array $cambios = [], ?User $actor = null): Tramite

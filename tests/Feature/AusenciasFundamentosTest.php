@@ -201,7 +201,7 @@ class AusenciasFundamentosTest extends TestCase
         $this->assertDatabaseCount('tramite_adjuntos', 0);
     }
 
-    public function test_ausencia_no_se_expone_en_dashboard_ni_bandeja_aun_con_permiso_global(): void
+    public function test_dashboard_solicitante_integra_ausencia_sin_exponerla_al_administrador_global(): void
     {
         $tramite = app(CrearBorradorAusencia::class)->execute($this->datos(), $this->solicitante);
         $administrador = User::factory()->create(['active' => true]);
@@ -209,12 +209,16 @@ class AusenciasFundamentosTest extends TestCase
         $administrador->givePermissionTo(['tramites.ver_todos', 'tramites.ver_unidades']);
         $this->assertFalse(Gate::forUser($administrador)->allows('view', $tramite));
         $this->assertFalse(Gate::forUser($administrador)->allows('ver-ausencia', $tramite));
+        $this->assertFalse(Gate::forUser($administrador)->allows('ver-resumen-ausencia', $tramite));
         $this->actingAs($administrador)->get(route('dashboard'))->assertOk()->assertDontSee($tramite->codigo);
+        $this->actingAs($administrador)->get(route('ausencias.index'))->assertForbidden();
+        $this->actingAs($administrador)->get(route('ausencias.resumen', $tramite))->assertForbidden();
         $this->actingAs($administrador)->get(route('dashboard'))->assertViewHas('resumenMisTramites', fn ($resumen) => $resumen['abiertos'] === 0 && $resumen['requieren_atencion'] === 0);
         $this->actingAs($administrador)->get(route('admin.tramites.index'))->assertOk()->assertDontSee($tramite->codigo)
             ->assertViewHas('tramites', fn ($tramites) => $tramites->total() === 0);
         $this->actingAs($administrador)->get(route('reemplazos.show', $tramite))->assertNotFound();
-        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertDontSee($tramite->codigo)
+        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertSee('Ausencias · trabajo diario')
+            ->assertSee('No tienes tareas pendientes de Ausencias.')->assertDontSee($tramite->codigo)
             ->assertViewHas('resumenMisTramites', fn ($resumen) => $resumen['abiertos'] === 0 && $resumen['requieren_atencion'] === 0);
         $this->assertTrue(Gate::forUser($this->solicitante)->allows('view', $tramite));
     }

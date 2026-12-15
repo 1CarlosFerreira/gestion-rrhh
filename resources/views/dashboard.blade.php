@@ -122,4 +122,54 @@
             </div>
         </div>
     @endif
+    @if($panelAusencias !== null)
+        <section class="mx-auto max-w-7xl space-y-5 px-4 pb-8 sm:px-6 lg:px-8" aria-label="Panel operativo de Ausencias">
+            <div>
+                <h2 class="text-xl font-semibold text-brand-text">Ausencias · trabajo diario</h2>
+                <p class="mt-1 text-sm text-gray-600">Tus acciones pendientes y solicitudes en seguimiento.</p>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2" aria-label="Indicadores de Ausencias">
+                <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+                    <p class="text-sm font-semibold text-amber-800">Requieren mi atención</p>
+                    <p class="mt-1 text-3xl font-semibold text-amber-950">{{ $panelAusencias['atencion'] }}</p>
+                    <p class="mt-1 text-xs text-amber-800">Solicitudes únicas con una acción disponible para ti.</p>
+                </div>
+                @if(auth()->user()->hasRole('Solicitante') && auth()->user()->can('ausencias.ver'))
+                <a href="{{ route('ausencias.index', ['bandeja' => 'en_tramite']) }}" class="rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 transition hover:border-blue-300">
+                @else
+                <div class="rounded-xl border border-blue-200 bg-blue-50 px-5 py-4">
+                @endif
+                    <p class="text-sm font-semibold text-blue-800">En trámite</p>
+                    <p class="mt-1 text-3xl font-semibold text-blue-950">{{ $panelAusencias['en_tramite'] }}</p>
+                    <p class="mt-1 text-xs text-blue-800">Solicitudes que puedes seguir en Ausencias.</p>
+                @if(auth()->user()->hasRole('Solicitante') && auth()->user()->can('ausencias.ver'))</a>@else</div>@endif
+            </div>
+            <section aria-labelledby="tareas-ausencias-title" class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                <div class="border-b border-gray-100 px-5 py-4">
+                    <h3 id="tareas-ausencias-title" class="text-lg font-semibold text-gray-900">Mis tareas pendientes</h3>
+                    <p class="mt-1 text-sm text-gray-600">Selecciona una acción para abrir su bandeja autorizada.</p>
+                </div>
+                @if($panelAusencias['atencion'] === 0)
+                    <p class="px-5 py-8 text-sm text-gray-600">No tienes tareas pendientes de Ausencias.</p>
+                @else
+                    <div class="divide-y divide-gray-100">
+                        @foreach($panelAusencias['tareas'] as $tarea)
+                            @if($tarea['cantidad'] > 0)
+                                <a href="{{ route('ausencias.index', array_filter(['bandeja' => $tarea['bandeja'], 'estado' => $tarea['estado']])) }}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-brand-primary-soft/40">
+                                    <span class="font-medium text-gray-900">{{ $tarea['nombre'] }}</span>
+                                    <span class="flex items-center gap-3"><strong class="rounded-full bg-brand-primary-soft px-2.5 py-1 text-sm text-brand-primary-dark">{{ $tarea['cantidad'] }}</strong><span class="text-brand-primary" aria-hidden="true">→</span></span>
+                                </a>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+            <nav aria-label="Accesos rápidos de Ausencias" class="flex flex-wrap items-center gap-3 text-sm font-semibold">
+                @can('crear-ausencia')<a href="{{ route('ausencias.create') }}" class="rounded-md bg-brand-primary px-4 py-2 text-white hover:bg-brand-primary-dark">+ Nueva ausencia</a>@endcan
+                @can('tramites.ver_todos')<a href="{{ route('admin.tramites.index') }}" class="rounded-md border border-gray-200 bg-white px-4 py-2 text-brand-primary-dark hover:bg-brand-primary-soft">Mis trámites</a>
+                @elsecan('tramites.ver_unidades')<a href="{{ route('dashboard') }}#mis-tramites-title" class="rounded-md border border-gray-200 bg-white px-4 py-2 text-brand-primary-dark hover:bg-brand-primary-soft">Mis trámites</a>@endcan
+                @can('dotacion.ver')<a href="{{ route('admin.dotacion.index') }}" class="rounded-md border border-gray-200 bg-white px-4 py-2 text-brand-primary-dark hover:bg-brand-primary-soft">Dotación</a>@endcan
+            </nav>
+        </section>
+    @endif
 </x-app-layout>

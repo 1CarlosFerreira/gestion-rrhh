@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/ausencias/{tramite}', [AusenciaController::class, 'update'])->name('ausencias.update');
     Route::post('/ausencias/{tramite}/enviar', [AusenciaController::class, 'enviar'])->name('ausencias.enviar');
     Route::get('/ausencias/{tramite}/decision', [AusenciaController::class, 'decision'])->name('ausencias.decision');
+    Route::get('/ausencias/{tramite}/historial', [AusenciaController::class, 'historial'])->name('ausencias.historial');
     Route::post('/ausencias/{tramite}/decision', [AusenciaController::class, 'decidir'])->name('ausencias.decidir');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

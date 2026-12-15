@@ -25,6 +25,7 @@ class RoleConsolidationTest extends TestCase
         $this->assertSame([], Role::findByName('Funcionario')->permissions()->pluck('name')->all());
         $this->assertEqualsCanonicalizing([
             'ausencias.autorizar_jefatura',
+            'ausencias.ver_historial',
             'dotacion.ver',
             'estructura_organizacional.ver',
             'reemplazos.anular',
@@ -38,6 +39,7 @@ class RoleConsolidationTest extends TestCase
             'ausencias.editar',
             'ausencias.enviar',
             'ausencias.ver',
+            'ausencias.ver_historial',
             'dotacion.ver',
             'estructura_organizacional.ver',
             'personas.ver',
@@ -51,6 +53,7 @@ class RoleConsolidationTest extends TestCase
         ], Role::findByName('Solicitante')->permissions()->pluck('name')->all());
         $this->assertEqualsCanonicalizing([
             'ausencias.validar_gp',
+            'ausencias.ver_historial',
             'dotacion.ver',
             'dotacion.ver_todas',
             'personas.gestionar',
@@ -72,11 +75,11 @@ class RoleConsolidationTest extends TestCase
         $this->assertFalse(Role::findByName('Jefatura')->hasAnyPermission(['reemplazos.revisar', 'reemplazos.generar_documento', 'reemplazos.formalizar', 'tramites.ver_todos']));
         $this->assertFalse(Permission::query()->whereIn('name', ['tramites.ver_propios', 'tramites.ver_unidad'])->exists());
         $this->assertEqualsCanonicalizing(
-            Permission::query()->whereNotIn('name', ['reemplazos.anular_enviadas', 'ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp'])->pluck('name')->all(),
+            Permission::query()->whereNotIn('name', ['reemplazos.anular_enviadas', 'ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial'])->pluck('name')->all(),
             Role::findByName('Administrador')->permissions()->pluck('name')->all(),
         );
         $this->assertFalse(Role::findByName('Administrador')->hasPermissionTo('reemplazos.anular_enviadas'));
-        $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp']));
+        $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial']));
     }
 
     public function test_user_can_have_jefatura_and_solicitante_without_creating_domain_records(): void

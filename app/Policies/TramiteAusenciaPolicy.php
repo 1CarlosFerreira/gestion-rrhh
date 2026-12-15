@@ -21,6 +21,7 @@ class TramiteAusenciaPolicy
     public function view(User $actor, Tramite $tramite): bool
     {
         return $tramite->tipoTramite?->codigo === 'AUSENCIA'
+            && ($tramite->estadoTramite?->codigo !== 'APROBADA' || $this->viewHistory($actor, $tramite))
             && $tramite->unidadOrganizacional !== null
             && $this->contexto->puedeVer($actor, $tramite->unidadOrganizacional);
     }
@@ -28,6 +29,7 @@ class TramiteAusenciaPolicy
     public function viewSummary(User $actor, Tramite $tramite): bool
     {
         return $tramite->tipoTramite?->codigo === 'AUSENCIA'
+            && ($tramite->estadoTramite?->codigo !== 'APROBADA' || $this->viewHistory($actor, $tramite))
             && $tramite->unidadOrganizacional !== null
             && $tramite->ausencia?->unidadDotacion !== null
             && $this->contexto->puedeVerResumen($actor, $tramite->unidadOrganizacional, $tramite->ausencia->unidadDotacion);
@@ -39,7 +41,7 @@ class TramiteAusenciaPolicy
             && in_array($tramite->estadoTramite?->codigo, ['BORRADOR', 'DEVUELTA_PARA_CORRECCION'], true) && $this->view($actor, $tramite);
     }
 
-    public function authorizeChief(User $actor, Tramite $tramite): bool
+    public function authorizeChief(User $actor, Tramite $tramite, ?array $contextoAutoridad = null): bool
     {
         if (! $actor->active || ! $actor->can('ausencias.autorizar_jefatura')
             || $tramite->tipoTramite?->codigo !== 'AUSENCIA'
@@ -48,7 +50,7 @@ class TramiteAusenciaPolicy
             return false;
         }
 
-        return $this->autoridad->resolver($tramite->ausencia)?->persona?->user?->is($actor) === true;
+        return $this->autoridad->resolver($tramite->ausencia, $contextoAutoridad)?->persona?->user?->is($actor) === true;
     }
 
     public function validatePeopleManagement(User $actor, Tramite $tramite): bool
@@ -59,5 +61,26 @@ class TramiteAusenciaPolicy
             && $tramite->estadoTramite?->codigo === 'ENVIADA_GESTION_PERSONAS'
             && $tramite->ausencia !== null
             && $tramite->ausencia->funcionario_id !== $actor->persona_id;
+    }
+
+    public function viewHistory(User $actor, Tramite $tramite, ?array $contextoAutoridad = null): bool
+    {
+        if (! $actor->active || ! $actor->can('ausencias.ver_historial')
+            || $tramite->tipoTramite?->codigo !== 'AUSENCIA'
+            || $tramite->estadoTramite?->codigo !== 'APROBADA' || $tramite->ausencia === null) {
+            return false;
+        }
+
+        if ($actor->hasRole('Gestión de Personas') && $tramite->ausencia->funcionario_id !== $actor->persona_id) {
+            return true;
+        }
+
+        if ($actor->hasRole('Solicitante') && $tramite->unidadOrganizacional !== null
+            && $this->contexto->puedeVer($actor, $tramite->unidadOrganizacional)) {
+            return true;
+        }
+
+        return $actor->can('ausencias.autorizar_jefatura')
+            && $this->autoridad->resolver($tramite->ausencia, $contextoAutoridad)?->persona?->user?->is($actor) === true;
     }
 }

@@ -14,7 +14,7 @@
                 </a>
                 <div class="hidden items-center gap-4 sm:flex lg:gap-8">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-nav-link>
-                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
+                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
                         <x-dropdown align="left" width="w-64">
                             <x-slot name="trigger">
                             <button type="button" :aria-expanded="open" @keydown.escape.stop="open = false" @class([
@@ -164,7 +164,7 @@
     </div>
     <div id="navigation-mobile" x-show="open" @keydown.escape.stop="open = false" style="display: none;" class="border-t px-4 py-3 sm:hidden">
         <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-responsive-nav-link>
-        @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
+        @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
             <section class="mt-3 border-t border-gray-100 pt-3">
                 <h2 class="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Trámites</h2>
                 @can('tramites.ver_todos')

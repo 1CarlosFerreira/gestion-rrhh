@@ -137,7 +137,7 @@ class DashboardMisTramitesTest extends TestCase
 
         $this->actingAs($this->user)->get(route('dashboard'))
             ->assertOk()
-            ->assertDontSee('Requieren mi atención');
+            ->assertDontSee('Borradores y solicitudes devueltas que puedes continuar.');
     }
 
     public function test_descendant_scope_and_overlapping_responsibility_do_not_duplicate_dashboard_rows(): void

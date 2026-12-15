@@ -25,6 +25,7 @@ class RolesPermisosSeeder extends Seeder
             'ausencias.enviar',
             'ausencias.autorizar_jefatura',
             'ausencias.validar_gp',
+            'ausencias.ver_historial',
             'tramites.adjuntos.cargar',
             'tramites.adjuntos.descargar',
             'tramites.adjuntos.anular',
@@ -57,12 +58,13 @@ class RolesPermisosSeeder extends Seeder
         }
 
         // El acceso funcional a ausencias no se concede por administración técnica.
-        $adminPermissions = array_values(array_diff($permissions, ['ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp']));
+        $adminPermissions = array_values(array_diff($permissions, ['ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial']));
 
         $rolePermissions = [
             'Administrador' => $adminPermissions,
             'Gestión de Personas' => [
                 'ausencias.validar_gp',
+                'ausencias.ver_historial',
                 'dotacion.ver',
                 'dotacion.ver_todas',
                 'personas.gestionar',
@@ -80,6 +82,7 @@ class RolesPermisosSeeder extends Seeder
                 'tramites.ver_todos',
             ],
             'Solicitante' => [
+                'ausencias.ver_historial',
                 'ausencias.enviar',
                 'ausencias.autorizar_jefatura',
                 'ausencias.crear',
@@ -97,6 +100,7 @@ class RolesPermisosSeeder extends Seeder
                 'tramites.ver_unidades',
             ],
             'Jefatura' => [
+                'ausencias.ver_historial',
                 'ausencias.autorizar_jefatura',
                 'dotacion.ver',
                 'estructura_organizacional.ver',

@@ -8,13 +8,16 @@ use App\Actions\Ausencias\TransicionarAusencia;
 use App\Http\Requests\Ausencias\BuscarCandidatosAusenciaRequest;
 use App\Http\Requests\Ausencias\BuscarFuncionariosAusenciaRequest;
 use App\Http\Requests\Ausencias\DecidirAusenciaRequest;
+use App\Http\Requests\Ausencias\FiltrarBandejaAusenciaRequest;
 use App\Http\Requests\Ausencias\GuardarBorradorAusenciaRequest;
 use App\Models\MotivoAusencia;
 use App\Models\Persona;
 use App\Models\PersonaUnidadVinculo;
 use App\Models\Tramite;
+use App\Models\UnidadOrganizacional;
 use App\Policies\TramiteAusenciaPolicy;
 use App\Services\Ausencias\AutoridadAusenciaService;
+use App\Services\Ausencias\ConsultarBandejasAusencia;
 use App\Services\Ausencias\ContextoAusenciaService;
 use App\Support\Rut\Rut;
 use Illuminate\Http\JsonResponse;
@@ -26,32 +29,35 @@ use Illuminate\View\View;
 
 class AusenciaController extends Controller
 {
-    public function index(Request $request, ContextoAusenciaService $contexto): View
+    public function index(FiltrarBandejaAusenciaRequest $request, ConsultarBandejasAusencia $bandejas): View
     {
         $user = $request->user();
-        abort_unless($user->active && ($user->can('ausencias.ver') || $user->can('ausencias.autorizar_jefatura') || ($user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp'))), 403);
-        $solicitantes = $contexto->contextosSolicitantes($user)->pluck('id');
-        $dotaciones = $contexto->unidadesConResumen($user)->pluck('id');
-        $candidatos = Tramite::query()
-            ->whereHas('tipoTramite', fn ($query) => $query->where('codigo', 'AUSENCIA'))
-            ->whereHas('ausencia')
-            ->where(fn ($query) => $query->whereIn('unidad_organizacional_id', $solicitantes)
-                ->orWhereHas('ausencia', fn ($detalle) => $detalle->whereIn('unidad_dotacion_id', $dotaciones))
-                ->orWhereHas('estadoTramite', fn ($estado) => $estado->whereIn('codigo', ['ENVIADA_JEFATURA', 'ENVIADA_GESTION_PERSONAS'])))
-            ->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia.funcionario', 'ausencia.unidadDotacion'])
-            ->get();
-        $ids = $candidatos->filter(fn ($tramite) => $contexto->puedeVerResumen($user, $tramite->unidadOrganizacional, $tramite->ausencia->unidadDotacion)
-            || Gate::forUser($user)->allows('autorizar-jefatura-ausencia', $tramite)
-            || Gate::forUser($user)->allows('validar-gp-ausencia', $tramite))->pluck('id');
-        abort_if($ids->isEmpty() && $solicitantes->isEmpty() && $dotaciones->isEmpty() && ! $user->can('ausencias.autorizar_jefatura') && ! $user->can('ausencias.validar_gp'), 403);
-        $tramites = Tramite::query()->whereIn('id', $ids)
-            ->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia.funcionario', 'ausencia.unidadDotacion'])
-            ->latest('updated_at')->paginate(15);
-        $perfilListado = $user->can('ausencias.ver') ? 'general'
-            : ($user->can('ausencias.autorizar_jefatura') && $user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp') ? 'ambas'
-                : ($user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp') ? 'gp' : 'jefatura'));
+        abort_unless($user->active && $user->canAny(['ausencias.ver', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial']), 403);
+        $disponibles = collect(ConsultarBandejasAusencia::BANDEJAS)->filter(fn ($nombre) => match ($nombre) {
+            'resumen' => $user->can('ausencias.ver'),
+            'por_completar', 'en_tramite' => $user->hasRole('Solicitante') && $user->can('ausencias.ver'),
+            'por_decidir' => $user->can('ausencias.autorizar_jefatura'),
+            'por_validar' => $user->hasRole('Gestión de Personas') && $user->can('ausencias.validar_gp'),
+            default => $user->can('ausencias.ver_historial'),
+        })->values();
+        abort_if($disponibles->isEmpty(), 403);
+        $filtros = $request->validated();
+        $bandeja = in_array($filtros['bandeja'] ?? null, $disponibles->all(), true) ? $filtros['bandeja'] : $disponibles->first();
+        $conteos = $disponibles->mapWithKeys(fn ($nombre) => [$nombre => count($bandejas->ids($user, $nombre))]);
+        $ids = $bandejas->ids($user, $bandeja);
+        $tramites = $bandejas->consulta($ids, $filtros)->paginate(15)->withQueryString();
+        $unidades = UnidadOrganizacional::query()->whereIn('id', $bandejas->consulta($ids)->select('unidad_organizacional_id'))->orderBy('nombre')->get(['id', 'nombre']);
 
-        return view('ausencias.index', compact('tramites', 'perfilListado'));
+        return view('ausencias.index', compact('tramites', 'bandeja', 'disponibles', 'conteos', 'unidades', 'filtros'));
+    }
+
+    public function historial(Request $request, Tramite $tramite): View
+    {
+        $tramite->load(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'creador.persona', 'ausencia.funcionario', 'ausencia.unidadDotacion', 'ausencia.motivo', 'ausencia.candidatoRegistrado']);
+        Gate::authorize('ver-historial-ausencia', $tramite);
+        $tramite->load(['historial.usuario.persona', 'historial.estadoDestino']);
+
+        return view('ausencias.historial', compact('tramite'));
     }
 
     public function resumen(Request $request, Tramite $tramite, TramiteAusenciaPolicy $policy): View
