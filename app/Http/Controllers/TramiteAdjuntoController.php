@@ -17,6 +17,7 @@ class TramiteAdjuntoController extends Controller
 {
     public function store(StoreTramiteAdjuntoRequest $request, Tramite $tramite, CargarAdjunto $cargar): RedirectResponse
     {
+        abort_if($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO', 404);
         $cargar->execute($tramite, $request->file('archivo'), $request->user(), $request->integer('tipo_documento_id') ?: null, $request->integer('persona_id') ?: null);
 
         return back()->with('status', 'Adjunto cargado.');
@@ -24,6 +25,7 @@ class TramiteAdjuntoController extends Controller
 
     public function version(StoreTramiteAdjuntoRequest $request, Tramite $tramite, TramiteAdjunto $adjunto, CargarAdjunto $cargar): RedirectResponse
     {
+        abort_if($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO', 404);
         $cargar->execute($tramite, $request->file('archivo'), $request->user(), null, null, $adjunto);
 
         return back()->with('status', 'Nueva versión cargada.');
@@ -31,6 +33,7 @@ class TramiteAdjuntoController extends Controller
 
     public function download(Tramite $tramite, TramiteAdjunto $adjunto): StreamedResponse
     {
+        abort_if($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO', 404);
         if ($adjunto->tramite_id !== $tramite->id || ! auth()->user()->can('tramites.adjuntos.descargar') || Gate::denies('view', $tramite)) {
             throw new AuthorizationException;
         }
@@ -41,6 +44,7 @@ class TramiteAdjuntoController extends Controller
 
     public function view(Tramite $tramite, TramiteAdjunto $adjunto): StreamedResponse
     {
+        abort_if($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO', 404);
         if ($adjunto->tramite_id !== $tramite->id || $adjunto->mime_type !== 'application/pdf' || ! auth()->user()->can('tramites.adjuntos.descargar') || Gate::denies('view', $tramite)) {
             throw new AuthorizationException;
         }
@@ -54,6 +58,7 @@ class TramiteAdjuntoController extends Controller
 
     public function annul(Tramite $tramite, TramiteAdjunto $adjunto, AnularAdjunto $anular): RedirectResponse
     {
+        abort_if($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO', 404);
         $anular->execute($tramite, $adjunto, auth()->user());
 
         return back()->with('status', 'Adjunto anulado.');

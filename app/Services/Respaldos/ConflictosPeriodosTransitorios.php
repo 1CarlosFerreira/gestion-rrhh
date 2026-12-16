@@ -19,7 +19,35 @@ class ConflictosPeriodosTransitorios
     {
         $this->exigirTransaccion();
 
-        return $this->buscarRespaldo($funcionarioId, $desde, $hasta, $excluirRespaldoId, true);
+        return $this->buscarRespaldo($funcionarioId, $desde, $hasta, $excluirRespaldoId, true)
+            || $this->buscarRespaldoAdministrativo($funcionarioId, $desde, $hasta, null, true);
+    }
+
+    public function respaldoAdministrativoBajoBloqueo(int $funcionarioId, string $desde, string $hasta, ?int $excluirAdministrativoId = null): bool
+    {
+        $this->exigirTransaccion();
+
+        return $this->buscarRespaldo($funcionarioId, $desde, $hasta, null, true)
+            || $this->buscarRespaldoAdministrativo($funcionarioId, $desde, $hasta, $excluirAdministrativoId, true);
+    }
+
+    private function buscarRespaldoAdministrativo(int $funcionarioId, string $desde, string $hasta, ?int $excluirId, bool $bloquear): bool
+    {
+        $consulta = DB::table('respaldos_administrativos as respaldo')
+            ->join('respaldo_administrativo_versiones as version', 'version.id', '=', 'respaldo.version_vigente_id')
+            ->join('tramites as tramite', 'tramite.id', '=', 'respaldo.tramite_id')
+            ->join('estados_tramite as estado', 'estado.id', '=', 'tramite.estado_tramite_id')
+            ->whereIn('estado.codigo', ['DISPONIBLE', 'PENDIENTE_AUTORIZACION'])
+            ->where('version.funcionario_origen_id', $funcionarioId)
+            ->whereDate('version.fecha_desde', '<=', $hasta)
+            ->whereDate('version.fecha_hasta', '>=', $desde)
+            ->when($excluirId !== null, fn ($query) => $query->where('respaldo.id', '!=', $excluirId));
+
+        if ($bloquear) {
+            $consulta->lockForUpdate();
+        }
+
+        return $consulta->exists();
     }
 
     public function reserva(int $personaId, string $desde, string $hasta, ?int $excluirReservaId = null): bool

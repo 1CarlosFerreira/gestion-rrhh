@@ -8,7 +8,7 @@ NEXO Platform es la visión para una plataforma institucional modular de solicit
 
 El repositorio actual es `gestion-rrhh`, una aplicación Laravel con MySQL y Docker Compose. Reemplazos es el primer proceso funcional; V2 histórico dispone de documento y formalización, mientras que PDF y formalización V3 siguen pendientes. No existen módulos funcionales de soporte informático ni integraciones activas con SIRH o DocDigital. La auditoría NEXO-RRHH-AUD-2026-001 y la revisión posterior identificaron acoplamientos RRHH en `Tramite`, `Persona`, `ConsultarTramites` y `TramitePolicy`. Esta definición no acredita pruebas del incremento UX-A/UX-B.
 
-**Continuidad funcional al 15-12-2026:** el responsable cerró funcionalmente la Fase 1 de NEXO RRHH, incluida V3.1-1D, con observaciones visuales diferidas. La Fase 2 — Banco de Respaldos es el siguiente incremento funcional propuesto para planificación; este estado no altera las ADR ni autoriza su implementación. [Continuidad RRHH](CONTINUIDAD_GESTION_RRHH.md) conserva evidencia, límites y estado Git; README describe las capacidades vigentes.
+**Continuidad funcional al 16-12-2026:** Fase 1 está aceptada; Fase 2 — Banco de Respaldos está implementada y validada técnicamente en QA, pendiente de revisión y aceptación humana. [Continuidad RRHH](CONTINUIDAD_GESTION_RRHH.md) conserva evidencia, límites y estado Git. La [metodología vigente](../AGENTS.md) regula el trabajo; esta actualización de estado no cambia las ADR ni convierte las fases futuras en capacidades implementadas. README describe el comportamiento disponible por ambiente.
 
 ### Propuesta diferida de arquitectura de interfaz
 

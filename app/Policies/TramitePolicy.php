@@ -39,6 +39,10 @@ class TramitePolicy
             return $this->ausencias->view($user, $tramite);
         }
 
+        if ($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO') {
+            return $user->can('respaldos.ver');
+        }
+
         if ($user->can('tramites.ver_todos')) {
             return true;
         }

@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             EstructuraOrganizacionalOficialSeeder::class,
             ReemplazosV2Seeder::class,
             AusenciaFundamentosSeeder::class,
+            RespaldoAdministrativoSeeder::class,
             AnulacionesTransitoriasV3Seeder::class,
             ClasificacionesAreaOficialesSeeder::class,
             TiposDocumentoSeeder::class,

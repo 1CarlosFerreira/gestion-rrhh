@@ -104,119 +104,23 @@ Reporta:
 No avances a un alcance nuevo sin una nueva instrucción.
 
 ## Base metodológica NEXO y adaptación local
-La base metodológica proviene de **NEXO v0.3**, documentada en
-`~/desarrollo/laboratorio-ia/AGENTS.md` y sus tres perfiles de `agentes/`.
-Esta integración adapta esas reglas a Gestión RRHH; no constituye una especificación
-formal de NEXO v0.4. README.md continúa siendo el documento maestro del proyecto.
-Este AGENTS.md centraliza las reglas comunes y técnicas; los perfiles
-[Arquitecto](agentes/arquitecto.md), [Desarrollador](agentes/desarrollador.md) y
-[Tester](agentes/tester.md) añaden responsabilidades sin ampliar permisos.
+**Norma vigente: Metodología de Desarrollo Optimizada NEXO Workstation v2.0**, aprobada por el responsable humano el 16-12-2026. Esta sección prevalece sobre instrucciones metodológicas anteriores de este archivo y de los perfiles cuando sean incompatibles. Las reglas de arquitectura, seguridad, integridad y permisos de datos siguen vigentes.
 
-Las adaptaciones locales son: arquitectura y seguridad de RRHH, entorno Ubuntu
-nativo o WSL2, separación de revisión documental y pruebas de aplicación, y
-transferencias en la conversación mientras no exista seguimiento local autorizado.
-No crear ni enlazar fichas o procedimientos de seguimiento inexistentes.
+Cada fase conserva cuatro etapas: (1) diseño consolidado del Arquitecto y una aprobación funcional humana; (2) desarrollo, pruebas focalizadas y autocorrección del Desarrollador dentro del alcance aprobado; (3) validación técnica independiente del Tester, proporcional al riesgo, con QA aislado; (4) revisión humana breve, cierre documental y commit autorizado. No fusionar fases. Una fase termina solo con alcance, reglas, pruebas, seguridad, integridad y revisión humana conformes, sin bloqueantes, deuda documentada y commit autorizado. Tras el cierre puede iniciarse la fase siguiente solo con su propia aprobación funcional.
 
-El [procedimiento de seguimiento](docs/seguimiento/README.md) y la
-[plantilla](docs/seguimiento/plantilla.md) organizan la continuidad mediante una
-única ficha canónica por trabajo `NEXO-RRHH-AAAA-NNN`. Su existencia no autoriza
-crear fichas: cada creación o actualización requiere permiso para ese archivo.
-Sin ese permiso, mantener las transferencias en conversación. Contrastar siempre
-la memoria documental con las autorizaciones vigentes y el estado real de Git.
-Los permisos de migraciones se distinguen de análisis, implementación, pruebas,
-commit y push; ninguno se concede por implicación. Todas las reglas de E1 anteriores
-y siguientes permanecen vigentes.
+**Autonomía autorizada.** La aprobación de una fase habilita implementación y correcciones dentro de su alcance, pruebas pertinentes y preparación ordinaria de QA sin solicitudes repetitivas. El Desarrollador completa implementación, prueba y corrección antes de transferir. El Tester resuelve impedimentos operativos QA, no repite evidencia especializada válida sin causa técnica y entrega un dictamen consolidado. No trasladar al responsable humano pruebas técnicas automatizables. Los cambios de alcance o diseño, el uso de datos DEV no acreditados, las migraciones DEV, las modificaciones DEMO, producción, commit y push conservan sus autorizaciones específicas. El sandbox puede exigir aprobación operativa adicional.
 
-### Reglas comunes
-- Responder y documentar en español, conservando nombres técnicos.
-- Comprender el requerimiento, arquitectura y convenciones antes de actuar.
-- Distinguir requisitos confirmados, supuestos y decisiones pendientes; no convertir
-  supuestos en requisitos aprobados.
-- Explicar cambios y decisiones, priorizar soluciones simples y dependencias mínimas.
-- Identificar riesgos, regresiones y mitigaciones antes de implementar.
-- Identificar la base Git y los cambios preexistentes; no sobrescribir trabajo ajeno.
-- Definir criterios observables, método de verificación y evidencia; no declarar
-  éxito sin evidencia ni afirmar funcionamiento a partir de una revisión documental.
+**Ambientes.** DEV es el ambiente habitual de desarrollo y revisión funcional tras acreditar datos ficticios o un procedimiento seguro; sus migraciones son incrementales, con respaldo previo cuando afecten datos existentes. Prohibidos `migrate:fresh`, `db:wipe`, borrado de volúmenes y seeders destructivos en DEV. QA permite iniciar y detener servicios, actualizar su copia, dependencias y frontend, crear esquemas sintéticos vacíos, migrar y sembrar allí, aislar storage y ajustar permisos mínimos QA para verificaciones de fases autorizadas. Se permite inspeccionar identidad de DEV y DEMO solo en lectura para comprobar aislamiento. DEMO es opcional y estable; no actualizarlo por defecto ni eliminar sus datos. Producción requiere autorización separada.
 
-### Autorizaciones separadas y seguridad metodológica
-El responsable humano mantiene el control del alcance y de la aceptación.
-- Distinguir autorización de análisis, implementación, ejecución de pruebas,
-  commit y push. Ninguna de ellas concede las demás por implicación.
-- Analizar o aprobar un plan no autoriza a modificar archivos. Implementar requiere
-  autorización humana explícita de fase, archivos y acciones.
-- Ejecutar pruebas o verificaciones con efectos requiere permiso vigente para
-  esas acciones y entorno; evaluar antes escrituras, cachés, bases y servicios.
-- Instalar herramientas o dependencias, crear commits y realizar push requieren
-  autorización explícita para cada acción.
-- No acceder a producción, ejecutar comandos destructivos ni modificar configuraciones
-  críticas del sistema operativo sin autorización explícita. No eliminar ni
-  reinicializar bases como verificación ordinaria.
-- No exponer credenciales ni datos sensibles en respuestas, logs o evidencias.
-  No enviar datos institucionales o personales a servicios externos sin autorización
-  y controles adecuados.
-- Una recomendación, transferencia, cambio de perfil o silencio no concede permisos.
-  Los perfiles son funciones: no crean agentes, ejecutores ni delegaciones automáticas.
-- Ante permiso ambiguo, solicitar aclaración y continuar solo trabajo independiente
-  ya autorizado. Ante impedimento del sandbox, detener la operación y solicitar
-  autorización específica; no reutilizar permisos excepcionales de sesiones anteriores.
-- No ampliar alcance ni comenzar otra etapa por haber completado la anterior.
-- Cada fase de la hoja de ruta NEXO Platform requiere aprobación humana propia de alcance, archivos, acciones y verificaciones; la aprobación de la arquitectura o de una fase anterior no habilita la siguiente.
+**Riesgo y cierre.** Riesgo bajo: pruebas focalizadas; medio: reglas, permisos y regresiones relevantes; alto: seguridad, integridad, transacciones y MySQL QA cuando la garantía dependa del motor. Bloquean seguridad, acceso indebido, pérdida o corrupción, duplicidad, reglas incorrectas, funcionalidad esencial incompleta y regresiones importantes. Los detalles visuales menores, optimización no crítica y cobertura complementaria se registran como deuda. La revisión humana usa de tres a cinco escenarios representativos. Documentación y deuda se consolidan al cierre, sin intervención documental independiente ordinaria. El registro central de deuda está en [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md).
 
-Registrar en la conversación las autorizaciones sin inventarlas: identificador
-único, mensaje humano y fecha disponible, plan y versión, fase, archivos, acciones,
-verificaciones y entorno, correcciones incluidas y exclusiones. Si no está claro
-si una corrección está cubierta, consultar. Registrar cambios o revocaciones y
-detener lo afectado. Guardar este registro en un archivo exige permiso de escritura.
+La hoja de ruta permanece: 1 Ausencias; 2 Banco de Respaldos; 3 Solicitudes y asignaciones; 4 Contratos y reservas; 5 Documentación y firmas; 6 Incorporación y rectificaciones. Experiencia global y preparación productiva se planifican después.
 
-### Proporcionalidad y evidencia
-Clasificar y justificar por alcance, incertidumbre y riesgo; usar el nivel mayor:
-- Pequeña: acotada, conocida, reversible y de bajo riesgo; ficha breve en conversación.
-- Mediana: integración conocida o varios componentes con riesgo moderado; plan por
-  fases y resultados por criterio.
-- Compleja: incertidumbre alta, arquitectura transversal, tratamiento de datos
-  sensibles o efectos difíciles de revertir; alternativas, mitigaciones y evidencia detallada.
+### Procedencia y controles permanentes
+La base NEXO v0.3 procede de `~/desarrollo/laboratorio-ia/AGENTS.md`; NEXO Workstation v2.0 adapta su operación a RRHH sin declarar una especificación NEXO v0.4. README sigue describiendo el sistema implementado y la arquitectura v0.1 conserva las ADR técnicas. Los perfiles de Arquitecto, Desarrollador y Tester precisan responsabilidades sin crear agentes ni delegaciones automáticas.
 
-Siempre informar alcance, autorización, criterios, verificación, limitaciones y
-siguiente responsable. Agrupar apartados es válido; «no aplica» requiere motivo.
-La proporcionalidad no reduce controles. Si crece el alcance o cambia el diseño
-aprobado, volver a planificación y aprobación humana.
+Responder y documentar en español. Contrastar solicitud, autorizaciones, código, Git y evidencia previa antes de actuar; preservar cambios preexistentes. Distinguir hechos, supuestos y decisiones pendientes. Registrar criterios observables, método y resultado, sin declarar éxito por revisión documental. Una fase documental se verifica por contenido, enlaces y diff; no acredita funcionamiento de la aplicación.
 
-Cada criterio tendrá identificador, condición observable, método y resultado:
-cumplido, incumplido o no verificado, con evidencia o motivo. «No aplica» no
-sustituye un criterio aplicable que no pudo comprobarse.
+El responsable humano conserva aprobación funcional, aceptación, autorización de migraciones DEV, cambios DEMO, producción, commit y push. No enviar datos institucionales a servicios externos, exponer credenciales, ejecutar comandos destructivos ni modificar configuraciones críticas sin autorización específica. Ante duda de alcance, detener únicamente la acción dependiente y continuar el trabajo autorizado. Registrar permisos y límites en la conversación; no crear fichas de [seguimiento](docs/seguimiento/README.md) sin autorización del archivo.
 
-### Verificación documental y pruebas de aplicación
-Las reglas de pruebas mínimas anteriores se conservan para cambios de aplicación
-cuando correspondan y estén autorizadas. Una fase exclusivamente documental se
-verifica mediante inspección de contenido, coherencia, enlaces, alcance y diff;
-no requiere ejecutar Laravel, Pint, compilación, Docker, migraciones ni seeders.
-Esa revisión no acredita el funcionamiento de la aplicación. Si una prueba
-pertinente está prohibida o no autorizada, registrar la limitación y no ejecutarla.
-
-### Coordinación, transferencia y aceptación
-Al iniciar o retomar, contrastar la solicitud, plan, permisos, entrega previa y
-estado real de Git. Consultar seguimiento solo si existe y está dentro del alcance;
-crearlo o actualizarlo exige autorización para esos archivos.
-Flujo metodológico: propuesta → pendiente de aprobación → autorizada →
-en implementación → en verificación → pendiente de aceptación → aceptada.
-Una condición bloqueante debe indicar causa y decisión necesaria.
-
-Cada transferencia incluirá:
-1. Trabajo, fase, estado y perfil que entrega.
-2. Plan y autorización humana aplicables.
-3. Commit base, rama, estado Git y diff o evidencia equivalente; incluir cambios
-   sin commit y archivos sin seguimiento, distinguiendo los preexistentes.
-4. Resultados por criterio, comandos, evidencia y limitaciones.
-5. Riesgos, pendientes, siguiente responsable y acción esperada.
-
-No crear commits para identificar una entrega. Si cambia el material revisado,
-reevaluar las conclusiones afectadas. Los defectos vuelven a desarrollo solo si
-su corrección está autorizada; cambios de alcance o diseño vuelven a planificación.
-El Tester emite recomendación favorable, favorable con observaciones o desfavorable;
-solo el responsable humano acepta. Detenerse al terminar la fase y esperar
-aceptación y nueva autorización antes de avanzar.
-
-Responsabilidad documental dentro del alcance autorizado:
-- Arquitecto: plan, alternativas y decisiones justificadas.
-- Desarrollador: cambios implementados, uso y operación afectados, pruebas mantenidas.
-- Tester: cobertura, hallazgos y evidencia independiente.
+Las transferencias se consolidan por fase: alcance y permiso, rama y HEAD, cambios preexistentes y nuevos, criterios y evidencia, riesgos, deuda, bloqueo real y siguiente responsable. El Tester recomienda; solo el responsable humano acepta. La evidencia histórica se conserva en [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md). Si cambia el material revisado, reevaluar solo las conclusiones afectadas.

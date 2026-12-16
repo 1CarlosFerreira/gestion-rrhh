@@ -1,5 +1,32 @@
 # Continuidad de Gestión RRHH
 
+## Estado vigente y deuda técnica — 16-12-2026
+
+La **Metodología de Desarrollo Optimizada NEXO Workstation v2.0** de [AGENTS.md](../AGENTS.md) rige las fases siguientes. Fase 1 está aceptada. **Carlos aceptó funcionalmente la Fase 2 Banco de Respaldos con observaciones visuales**: registro desde ausencia aprobada, autorización externa, corrección e historial conformes; experiencia general mejorable, sin defectos funcionales bloqueantes reportados. La validación técnica independiente fue favorable. El cierre documental está preparado; el commit requiere autorización humana y aún no existe. Fases 3 a 6 permanecen pendientes; DEMO no se actualizó.
+
+MYSQL-QA-03 acreditó aislamiento DEV/QA mediante UUID distintos, redes y volúmenes separados, correspondencia de 402 archivos de fuente y QA, esquema y storage QA nuevos, permisos `performance_schema`, dependencias y recursos disponibles, y ausencia de configuración cacheada. La corrida final SQLite Feature y Unit pasó **519 pruebas, 3.604 aserciones, cero fallos** (4 omisiones MySQL opcionales); MySQL 8.4 pasó **1 prueba, 248 aserciones, cero fallos**; Pint conformó **308 archivos**. Se acreditaron ambos órdenes concurrentes Banco/V3, espera real por bloqueo, integridad y compensación documental. No repetir sin cambio relevante o causa técnica. La primera preparación de SQLite tomó variables MySQL del contenedor QA; se aisló el proceso y la corrida final fue conforme. Un caso de autorización falló en una corrida intermedia y pasó aislado, en su archivo completo y en la corrida final; su causa sigue sin confirmar.
+
+**DEV habilitado para revisión humana:** la procedencia de los 13 registros de personas iniciales se acreditó con el marcador del seeder ficticio V3 y la identidad ficticia administrativa; las 6 cuentas iniciales usan `example.test`. Se generó un respaldo local protegido previo a la migración y se restauró en un esquema QA exclusivo: 43 tablas y conteos principales recuperados, con checksums iguales para las 42 tablas estables; `sessions` cambió durante la operación normal de DEV. Se aplicaron incrementalmente las tres migraciones de Ausencias y la del Banco, y solo los seeders necesarios de roles/permisos, fundamentos, motivos y Banco. El frontend compiló. Se crearon tres cuentas y escenarios ficticios; las 13 personas y los 4 trámites iniciales permanecieron. Acceso autenticado y rutas de revisión respondieron correctamente, el PDF privado se descargó al autorizado y se rechazó al solicitante con 403. Las credenciales se mantienen fuera del repositorio en `/home/carlos-ferreira/desarrollo/credenciales/gestion-rrhh-dev.txt` (directorio 700, archivo 600). No se modificó DEMO ni producción.
+
+**Registro central de deuda técnica y funcional:**
+
+| ID | Observación e impacto | Resolución recomendada |
+|---|---|---|
+| DT-F2-01 | Deadlock real diferido; el reintento simulado y la exclusión concurrente están acreditados, pero el escenario real no queda cerrado. | Evaluar cuando Fase 3 o una operación concurrente nueva altere el riesgo. |
+| DT-F2-02 | Fallo intermitente de autorización en una corrida SQLite, no reproducido en archivo ni corrida final. | Investigar si reaparece; conservar evidencia de la corrida. |
+| DT-F2-03 | Avisos de dependencias pendientes de clasificación; impacto funcional no acreditado. | Clasificar antes de actualizar dependencias o preparar producción. |
+| UX-F2-01 | Presentación visual y experiencia general del Banco mejorables según revisión humana; no bloquea el uso funcional acreditado. | Diseñar y validar mejora visual en una intervención posterior autorizada. |
+| UX-F2-02 | Selector de funcionarios pendiente de evaluación funcional específica. | Evaluar cuando se revise la búsqueda y selección en el siguiente incremento pertinente. |
+| UX-1D-01 | Rediseño global del Dashboard diferido desde Fase 1. | Planificar en la etapa posterior de experiencia global. |
+
+**Revisión humana de Fase 2:** (1) registro desde ausencia aprobada, conforme; (2) propuesta externa y autorización competente, conforme; (3) corrección, evidencia e historial, conforme; (4) experiencia general del Banco, mejorable. La observación visual queda en UX-F2-01. La aceptación comunicada corresponde a Fase 2; no autoriza implementar Fase 3 sin su aprobación funcional propia.
+
+## Implementación en verificación — V3.1 Fase 2 · Banco de Respaldos, 15-12-2026
+
+**Autorización humana:** mensaje «NEXO RRHH — Implementación V3.1 Fase 2: Banco de Respaldos», 15-12-2026, conforme al contrato técnico y DF-042–DF-047 aprobadas. Base: `feature/v2-base-limpia`, HEAD `3f9b9d342c7c9980379749b286fe992e202713c6`, árbol inicial limpio. Se autorizan código, migraciones nuevas, pruebas focalizadas en SQLite `:memory:` y documentación; no se autorizan migraciones o seeders en bases persistentes, MySQL QA, DEMO, suite general, commit ni push.
+
+El incremento añade identidad, versiones, procedencia interna y externa, autoridad GP específica, evidencia privada, filtros y trazabilidad. El Banco se mantiene separado de `respaldos_transitorios`; los caminos de escritura de V3 y del Banco contrastan solapamientos con una exclusión por persona compatible. Las correcciones externas pendientes conservan la versión vigente hasta la decisión. Los resultados finales y limitaciones se entregan en conversación al Tester; esta entrada no implica aceptación funcional, validación de concurrencia MySQL ni aptitud productiva.
+
 ## Cierre funcional de V3.1-1D y Fase 1 — 15-12-2026
 
 **Decisión humana:** mensaje «NEXO RRHH — Cierre formal de V3.1-1D y Fase 1», 15-12-2026. El responsable acepta funcionalmente V3.1-1D y cierra la Fase 1 con observaciones visuales diferidas. Conserva FIX01 y FIX02; el rediseño global del Dashboard se difiere y **UX-1D-01 permanece como deuda de experiencia de usuario**, no como incidencia resuelta. Base Git contrastada: rama `feature/v2-base-limpia`, HEAD `edf718620c43143a1085e55787b5fa6ee1069c33`; los cambios de 1D, FIX01 y FIX02 siguen sin commit. Este cierre documental no concede autorización para implementar la Fase 2, migrar, probar con efectos, modificar DEMO, crear commit ni hacer push.

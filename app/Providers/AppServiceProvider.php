@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Actions\Reemplazos\AnularSolicitudTransitoriaAction;
 use App\Models\CalidadContractual;
 use App\Models\PersonaUnidadVinculo;
+use App\Models\RespaldoAdministrativo;
 use App\Models\Tramite;
 use App\Models\UnidadOrganizacional;
 use App\Models\UnidadResponsable;
 use App\Models\UserUnidadAcceso;
 use App\Policies\CalidadContractualPolicy;
 use App\Policies\PersonaUnidadVinculoPolicy;
+use App\Policies\RespaldoAdministrativoPolicy;
 use App\Policies\TramiteAusenciaPolicy;
 use App\Policies\TramitePolicy;
 use App\Policies\TramiteReemplazoPolicy;
@@ -19,6 +21,8 @@ use App\Policies\UnidadResponsablePolicy;
 use App\Policies\UserUnidadAccesoPolicy;
 use App\Services\Ausencias\AusenciaTransitionGuard;
 use App\Services\Reemplazos\ReemplazoTransitionGuard;
+use App\Services\Respaldos\OperacionTransicionRespaldo;
+use App\Services\Respaldos\RespaldoTransitionGuard;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,12 +31,14 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AnularSolicitudTransitoriaAction::class);
-        $this->app->tag([ReemplazoTransitionGuard::class, AusenciaTransitionGuard::class], 'tramite.transition.guards');
+        $this->app->scoped(OperacionTransicionRespaldo::class);
+        $this->app->tag([ReemplazoTransitionGuard::class, AusenciaTransitionGuard::class, RespaldoTransitionGuard::class], 'tramite.transition.guards');
     }
 
     public function boot(): void
     {
         Gate::policy(Tramite::class, TramitePolicy::class);
+        Gate::policy(RespaldoAdministrativo::class, RespaldoAdministrativoPolicy::class);
         Gate::define('crear-ausencia', TramiteAusenciaPolicy::class.'@create');
         Gate::define('ver-ausencia', TramiteAusenciaPolicy::class.'@view');
         Gate::define('editar-ausencia', TramiteAusenciaPolicy::class.'@update');

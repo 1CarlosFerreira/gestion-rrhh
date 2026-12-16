@@ -479,10 +479,11 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Alta idempotente del reemplazante en dotación al formalizar.
 - Dashboards diferenciados y administración de catálogos actuales.
 - Gestión de Ausencias V3.1-1B: borradores con consulta y edición autorizadas, resumen operativo jerárquico y selector de dotación vigente con búsqueda y paginación. V3.1-1C, FIX01 y FIX02 aceptados: envío ordinario a jefatura competente o envío directo a Gestión de Personas con referencia previa; resolución dinámica de titular, subrogante o superior; decisiones y observaciones en historial, devolución, correcciones y reenvío transaccional. La revisión muestra antecedentes autorizados y mensajes de confirmación sin ampliar el acceso al expediente. V3.1-1D incorpora bandejas, Dashboard, filtros y consulta histórica de Ausencias conforme a DF-036/DF-037. La Fase 1 quedó aceptada funcionalmente el 15-12-2026 con observaciones visuales diferidas. La última validación técnica aceptada de FIX02 registró **501 pruebas, 3.496 aserciones, cero fallos** en SQLite `:memory:` y **292 archivos conformes con Pint**. FIX01 redujo de 6.079 a 85 consultas SQL para 1.000 solicitudes ficticias de jefatura en SQLite. FIX02 está instalado en DEMO permanente; el rediseño global del Dashboard y UX-1D-01 siguen pendientes como deuda de experiencia de usuario.
+- Banco de Respaldos V3.1 Fase 2: registro desde ausencia aprobada o propuesta externa, autorización competente, correcciones versionadas, evidencia privada, historial y filtros. La validación técnica MYSQL-QA-03 fue favorable y Carlos lo aceptó funcionalmente con la observación visual UX-F2-01. Está habilitado en DEV para revisión; DEMO no se actualizó. Peticiones, asignaciones, reservas, contratación y consumo pertenecen a fases posteriores.
 
 ### No implementado o pendiente
 
-- Flujo posterior a la aprobación de ausencias, incluidos respaldos, documentos y contrataciones. **Fase 2 — Banco de Respaldos** es el siguiente incremento funcional, pendiente de planificación y autorización de implementación propias.
+- Flujo posterior al Banco hasta contratación y consumo: asignaciones, reservas y contratación corresponden a fases posteriores.
 - Solicitudes de permisos administrativos y feriados por funcionarios.
 - Registro y validación funcional de licencias médicas.
 - Flujo jerárquico transversal para otros procesos; Ausencias ya resuelve su jefatura competente y bloquea la decisión sobre la propia ausencia.
@@ -496,7 +497,7 @@ La disponibilidad final de cada pantalla y acción depende de permisos y alcance
 - Regeneración/versionado posterior del PDF generado.
 - Desformalización o corrección transaccional posterior a una formalización.
 - Notificaciones internas y hardening operativo de producción.
-- Validación efectiva en MySQL 8.4 antes de producción, pruebas históricas de concurrencia MySQL, rendimiento integral del Dashboard, pantalla 403 institucional, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. La publicación remota sigue pendiente por autenticación GitHub. La aceptación funcional de Fase 1 y su actualización en DEMO no certifican preparación para producción. DF-038–DF-041 son propuestas diferidas, sin aprobación funcional individual ni autorización de implementación.
+- Validación productiva integral en MySQL 8.4, pruebas históricas de concurrencia MySQL ajenas a MYSQL-QA-03 cuando corresponda, rendimiento integral del Dashboard, pantalla 403 institucional, accesibilidad avanzada y observaciones históricas de pruebas y UX V3. La publicación remota sigue pendiente por autenticación GitHub. La aceptación funcional de Fase 1 y su actualización en DEMO no certifican preparación para producción. DF-038–DF-041 son propuestas diferidas, sin aprobación funcional individual ni autorización de implementación.
 
 Las fuentes institucionales conservadas en `docs/` contienen antecedentes externos y plantillas de referencia. No deben interpretarse como evidencia de que sus procesos estén implementados.
 
@@ -819,17 +820,19 @@ Los archivos `.docx` de `docs/` son fuentes o plantillas institucionales. El com
 
 ## 21. Metodología NEXO y seguimiento
 
-El proyecto adapta la base documentada **NEXO v0.3** a RRHH; no define NEXO v0.4.
-Este README sigue siendo el documento maestro. [AGENTS.md](AGENTS.md) centraliza
-las reglas técnicas y metodológicas y los perfiles de [Arquitecto](agentes/arquitecto.md),
-[Desarrollador](agentes/desarrollador.md) y [Tester](agentes/tester.md) distribuyen
-responsabilidades sin ampliar permisos.
+### Banco de Respaldos V3.1 Fase 2
+
+El incremento incorpora `/respaldos` para Gestión de Personas: alta manual desde ausencia aprobada o propuesta externa con documento privado, consulta, historial y correcciones versionadas. El origen externo requiere autorización del titular o subrogante competente de Gestión de Personas con permiso `respaldos.autorizar_externo`; el proponente no puede autoautorizarse. El Administrador técnico no recibe acceso funcional. La disponibilidad administrativa no vence automáticamente al terminar el período, que limita cualquier cobertura futura.
+
+Las migraciones nuevas y `RespaldoAdministrativoSeeder` forman parte del incremento; se aplicaron en DEV tras respaldo protegido y restauración comprobada en QA. Los respaldos transitorios V3 históricos permanecen separados. Peticiones, asignaciones, reservas, contratación y consumo no están implementados en este Banco. La validación técnica independiente en QA y la aceptación humana de Fase 2 fueron favorables, con observación visual UX-F2-01 pendiente. El commit consolidado requiere autorización humana.
+
+La [Metodología de Desarrollo Optimizada NEXO Workstation v2.0](AGENTS.md) es la norma de trabajo vigente; NEXO v0.3 es su procedencia histórica local y no se declara NEXO v0.4. Este README sigue siendo el documento maestro del comportamiento implementado. Los perfiles de [Arquitecto](agentes/arquitecto.md), [Desarrollador](agentes/desarrollador.md) y [Tester](agentes/tester.md) aplican una propuesta consolidada, desarrollo con autocorrección, QA aislado y validación independiente proporcional al riesgo.
+
+DEV (`http://localhost:8080`) es el ambiente habitual de revisión funcional solo después de acreditar datos ficticios o un procedimiento seguro y de autorizar efectos sobre sus datos. QA en `~/desarrollo/nexo-qa/gestion-rrhh` permite esquemas sintéticos y storage exclusivo para pruebas de fases aprobadas; usar SQLite en memoria para la suite general y MySQL 8.4 para garantías dependientes del motor. En el contenedor QA, retirar para la suite SQLite las variables `RRHH_MYSQL_3C1_TEST_DATABASE`, `RRHH_MYSQL_3C2_TEST_DATABASE` y `RRHH_MYSQL_TEST_DATABASE`, y establecer `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:` y `DB_URL=` solo en ese proceso. La prueba MySQL específica utiliza un esquema nuevo y vacío con prefijo `gestion_rrhh_f2_test_` y storage independiente. DEMO (`http://localhost:8081`) es opcional y estable; no se actualiza por cada fase. Producción requiere autorización aparte. Nunca usar `migrate:fresh`, `db:wipe`, borrado de volúmenes ni seeders destructivos en DEV.
+
+La hoja de ruta conserva Ausencias, Banco de Respaldos, Solicitudes y asignaciones, Contratos y reservas, Documentación y firmas, e Incorporación y rectificaciones. La experiencia global y preparación productiva se planifican posteriormente. [Continuidad](docs/CONTINUIDAD_GESTION_RRHH.md) centraliza evidencia y deuda técnica. MYSQL-QA-03 terminó con 519 pruebas SQLite y 3.604 aserciones sin fallos, 1 prueba MySQL con 248 aserciones sin fallos y 308 archivos conformes con Pint; no repetir sin causa técnica.
 
 El [procedimiento de seguimiento](docs/seguimiento/README.md) y su
 [plantilla](docs/seguimiento/plantilla.md) permiten mantener una ficha canónica por
 trabajo `NEXO-RRHH-AAAA-NNN`, solo con autorización para crearla o actualizarla.
-Al retomar, contrastar ficha, autorización vigente y Git real. Registrar hechos,
-evidencias, limitaciones y transferencias; el Tester recomienda y el responsable
-humano acepta. Los permisos de análisis, implementación, pruebas, migraciones,
-commit y push son independientes. Una fase documental se verifica por contenido,
-enlaces y diff, sin acreditar funcionamiento de la aplicación ni habilitar otra fase.
+Al retomar, contrastar ficha, autorización vigente y Git real. Registrar hechos, evidencia, limitaciones y una transferencia consolidada por fase; el Tester recomienda y el responsable humano acepta. La aprobación de fase cubre desarrollo, pruebas y autocorrección en su alcance y uso ordinario de QA. Migraciones DEV, cambios DEMO, producción, commit y push conservan autorización específica. Una fase documental se verifica por contenido, enlaces y diff, sin acreditar funcionamiento de la aplicación.

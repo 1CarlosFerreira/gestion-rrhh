@@ -1,0 +1,7 @@
+<x-app-layout>
+    <x-slot name="header"><h2 class="text-xl font-semibold text-gray-800">Historial · {{ $respaldo->tramite->codigo }}</h2></x-slot>
+    <div class="mx-auto max-w-5xl space-y-5 px-4 py-6"><a class="text-brand-primary underline" href="{{ route('respaldos.show', $respaldo->tramite) }}">Volver al detalle</a>
+        <section class="rounded bg-white p-5 shadow"><h3 class="font-semibold">Versiones conservadas</h3><ul class="mt-3 divide-y">@foreach ($versiones as $version)<li class="py-3">Versión {{ $version->numero }} · {{ $version->fecha_desde->format('d/m/Y') }} – {{ $version->fecha_hasta->format('d/m/Y') }} @if ($version->id === $respaldo->version_vigente_id)<strong>· Vigente</strong>@endif @if ($version->motivo_correccion)<p>Motivo: {{ $version->motivo_correccion }}</p>@endif @can('documents', $respaldo) @if ($version->evidencia)<a class="text-brand-primary underline" href="{{ route('respaldos.evidence.download', [$respaldo->tramite, $version->evidencia]) }}">Descargar evidencia</a>@endif @endcan</li>@endforeach</ul></section>
+        <section class="rounded bg-white p-5 shadow"><h3 class="font-semibold">Operaciones</h3><ol class="mt-3 divide-y">@foreach ($historial as $evento)<li class="py-3"><strong>{{ $evento->action_code }}</strong> · {{ $evento->occurred_at->format('d/m/Y H:i') }} · {{ $evento->usuario?->name ?? 'Sistema' }} @if ($evento->observation)<p>{{ $evento->observation }}</p>@endif</li>@endforeach</ol></section>
+    </div>
+</x-app-layout>

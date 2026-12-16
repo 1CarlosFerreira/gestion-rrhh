@@ -51,7 +51,7 @@ class DashboardController extends Controller
         if ($user->active && $user->can('tramites.ver_unidades')) {
             $unidadesAutorizadas = $alcanceReemplazos->unidadesAutorizadas($user, today())->pluck('id');
             $tramitesAbiertos = Tramite::query()
-                ->whereHas('tipoTramite', fn ($query) => $query->where('codigo', '!=', 'AUSENCIA'))
+                ->whereHas('tipoTramite', fn ($query) => $query->whereNotIn('codigo', ['AUSENCIA', 'RESPALDO_ADMINISTRATIVO']))
                 ->whereNull('finalized_at');
             $contexto->filtrarVisibles($tramitesAbiertos, $user, today(), $unidadesAutorizadas);
             $requierenAtencion = fn ($query) => $query

@@ -18,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReemplazoController;
 use App\Http\Controllers\ReemplazoDocumentoController;
 use App\Http\Controllers\ReemplazoFormalizacionController;
+use App\Http\Controllers\RespaldoAdministrativoController;
 use App\Http\Controllers\TramiteAdjuntoController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,21 @@ Route::redirect('/', '/login');
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function (): void {
+    Route::prefix('respaldos')->name('respaldos.')->group(function (): void {
+        Route::get('/', [RespaldoAdministrativoController::class, 'index'])->name('index');
+        Route::get('/crear', [RespaldoAdministrativoController::class, 'create'])->name('create');
+        Route::get('/externo/crear', [RespaldoAdministrativoController::class, 'createExternal'])->name('external.create');
+        Route::post('/externo', [RespaldoAdministrativoController::class, 'storeExternal'])->name('external.store');
+        Route::post('/ausencias/{ausencia}', [RespaldoAdministrativoController::class, 'storeInternal'])->name('internal.store');
+        Route::get('/{tramite}', [RespaldoAdministrativoController::class, 'show'])->name('show');
+        Route::get('/{tramite}/historial', [RespaldoAdministrativoController::class, 'history'])->name('history');
+        Route::post('/{tramite}/decision', [RespaldoAdministrativoController::class, 'decide'])->name('decide');
+        Route::post('/{tramite}/correccion-interna', [RespaldoAdministrativoController::class, 'correctInternal'])->name('internal.correct');
+        Route::get('/{tramite}/correccion-externa', [RespaldoAdministrativoController::class, 'correctExternalForm'])->name('external.correct.form');
+        Route::post('/{tramite}/correccion-externa', [RespaldoAdministrativoController::class, 'correctExternal'])->name('external.correct');
+        Route::post('/{tramite}/correccion-decision', [RespaldoAdministrativoController::class, 'decideCorrection'])->name('correction.decide');
+        Route::get('/{tramite}/evidencias/{adjunto}', [RespaldoAdministrativoController::class, 'download'])->name('evidence.download');
+    });
     Route::get('/ausencias', [AusenciaController::class, 'index'])->name('ausencias.index');
     Route::get('/ausencias/crear', [AusenciaController::class, 'create'])->name('ausencias.create');
     Route::get('/ausencias/{tramite}/resumen', [AusenciaController::class, 'resumen'])->name('ausencias.resumen');

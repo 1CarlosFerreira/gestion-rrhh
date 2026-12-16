@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TramiteAusencia extends Model
 {
@@ -14,6 +15,11 @@ class TramiteAusencia extends Model
     public function tramite(): BelongsTo
     {
         return $this->belongsTo(Tramite::class);
+    }
+
+    public function respaldoAdministrativo(): HasOne
+    {
+        return $this->hasOne(RespaldoAdministrativo::class, 'tramite_ausencia_id');
     }
 
     public function unidadDotacion(): BelongsTo

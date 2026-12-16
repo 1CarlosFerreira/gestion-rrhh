@@ -1,6 +1,6 @@
 # NEXO RRHH V3.1 — especificación funcional
 
-**Trabajo de origen:** V3.1-0. **Estado histórico al redactar V3.1-0:** consolidación documental pendiente de revisión humana, sin implementación de esta visión integral. **Origen de las decisiones DF-001 a DF-029:** instrucción humana «NEXO RRHH — V3.1-0, Consolidación de especificación funcional», 08-12-2026. Esta especificación es la fuente canónica del **objetivo funcional V3.1**. El [README](../README.md) sigue describiendo el comportamiento implementado; la [arquitectura NEXO Platform v0.1](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) conserva la dirección institucional; [decisiones funcionales anteriores](DECISIONES_FUNCIONALES_RRHH.md) y [continuidad](CONTINUIDAD_GESTION_RRHH.md) mantienen su procedencia e historia. La aprobación de decisiones funcionales no autoriza implementarlas. V3.1-1C, FIX01 y FIX02 se aceptaron en su alcance específico el 10-12-2026; V3.1-1D y la Fase 1 se cerraron funcionalmente el 15-12-2026 con deuda visual diferida. La Fase 2 permanece pendiente de planificación y autorización propias.
+**Trabajo de origen:** V3.1-0. **Estado histórico al redactar V3.1-0:** consolidación documental pendiente de revisión humana, sin implementación de esta visión integral. **Origen de las decisiones DF-001 a DF-029:** instrucción humana «NEXO RRHH — V3.1-0, Consolidación de especificación funcional», 08-12-2026. Esta especificación es la fuente canónica del **objetivo funcional V3.1**. El [README](../README.md) sigue describiendo el comportamiento implementado; la [arquitectura NEXO Platform v0.1](NEXO_PLATFORM_ARQUITECTURA_V0.1.md) conserva la dirección institucional; [decisiones funcionales anteriores](DECISIONES_FUNCIONALES_RRHH.md) y [continuidad](CONTINUIDAD_GESTION_RRHH.md) mantienen su procedencia e historia. La aprobación de decisiones funcionales no autoriza implementarlas. V3.1-1C, FIX01 y FIX02 se aceptaron en su alcance específico el 10-12-2026; V3.1-1D y la Fase 1 se cerraron funcionalmente el 15-12-2026 con deuda visual diferida. **Fase 2 Banco de Respaldos fue aceptada funcionalmente por Carlos con observaciones visuales**, sin alterar DF-001–DF-047; su commit consolidado permanece pendiente de autorización.
 
 ## Propósito y organización
 
@@ -68,13 +68,24 @@ V3.1-1D, aceptada funcionalmente, organiza bandejas y Dashboard sobre los trámi
 
 Las cuatro unidades se registran y verifican por separado: **solicitante**, **dotación del funcionario ausente**, **receptora del respaldo** y **destino de contratación**. Ninguna se infiere igual a otra. El usuario solo consulta funcionarios de unidades dentro de su alcance autorizado. La unidad solicitante se determina automáticamente si existe un único contexto autorizado; ante varios, se elige entre ellos. Toda elección vuelve a validarse en servidor.
 
-Se reutilizan la jerarquía, `SOLO_UNIDAD`, `UNIDAD_Y_DESCENDIENTES` y las vigencias de accesos, titularidades y subrogancias. Una jefatura de subdirección con alcance de descendientes puede operar dentro de su árbol y de los permisos de la acción. **Acceso operativo no equivale a autoridad para aprobar**: esta requiere responsabilidad competente vigente. Recibir un respaldo ajeno no otorga lectura del funcionario ausente o del expediente de ausencia. `tramites.ver_todos` no concede por sí solo autorización funcional; cada operación y lectura comprueba cuenta, permiso, módulo, unidad y solicitud. La matriz exacta de permisos continúa pendiente.
+Se reutilizan la jerarquía, `SOLO_UNIDAD`, `UNIDAD_Y_DESCENDIENTES` y las vigencias de accesos, titularidades y subrogancias. Una jefatura de subdirección con alcance de descendientes puede operar dentro de su árbol y de los permisos de la acción. **Acceso operativo no equivale a autoridad para aprobar**: esta requiere responsabilidad competente vigente. Recibir un respaldo ajeno no otorga lectura del funcionario ausente o del expediente de ausencia. `tramites.ver_todos` no concede por sí solo autorización funcional; cada operación y lectura comprueba cuenta, permiso, módulo, unidad y solicitud. La matriz del Banco de Fase 2 se concreta mediante DF-042–DF-047; los permisos de fases posteriores continúan pendientes.
 
 ## Modelo conceptual y situaciones
 
+### Decisiones aprobadas para V3.1-2 · Banco de Respaldos (DF-042–DF-047)
+
+- **DF-042:** un respaldo por ausencia aprobada, registrado manualmente por Gestión de Personas. No hay generación automática al aprobar, alta retrospectiva masiva ni automatización contractual por candidato. La ausencia de origen conserva vínculo único e inmutable.
+- **DF-043:** el titular o subrogante competente de la unidad institucional de Gestión de Personas autoriza o rechaza el origen externo con responsabilidad vigente y permiso específico. Quien propone no se autoautoriza. El rol GP ordinario y el Administrador técnico no reciben esa autoridad automáticamente.
+- **DF-044:** antecedentes diferenciados por origen y versiones conservadas. El origen externo exige referencia, emisor, fecha del acto, fundamento y documento privado; funcionario y unidad de origen cuando correspondan. Se reutilizan datos existentes sin copiarlos innecesariamente.
+- **DF-045:** bloquear duplicidades y solapamientos administrativos con el Banco y V3 histórico, incluso bajo concurrencia. Los registros V3 no se migran ni modifican implícitamente; no hay bypass silencioso.
+- **DF-046:** identidad permanente, versiones e historial de correcciones con actor, fecha y motivo. El período interno debe sustentarse en la ausencia aprobada; el externo requiere autorización de jefatura GP. El rechazo de una propuesta externa exige motivo. No se eliminan respaldos; se difieren anulación de disponibles y recuperación de consumidos.
+- **DF-047:** en esta fase todo respaldo externo identifica obligatoriamente al funcionario de origen. Se difieren modalidades excepcionales sin funcionario identificado.
+
+El Banco distingue disponibilidad administrativa y período apto para una futura cobertura. El vencimiento no cambia automáticamente la primera. Las peticiones, asignaciones, reservas, contratación y consumo siguen fuera de V3.1-2.
+
 | Concepto | Responsabilidad funcional y relación |
 |---|---|
-| Ausencia | Hecho o solicitud del funcionario y unidad de dotación; puede originar uno o más respaldos según reglas futuras. Posee trámite e historial propios. |
+| Ausencia | Hecho o solicitud del funcionario y unidad de dotación; en Fase 2 puede originar un respaldo administrativo según DF-042. Posee trámite e historial propios. |
 | Respaldo y versiones | Identidad estable, período autorizado, procedencia y cambios versionados; puede derivar de ausencia o ingreso externo excepcional. |
 | Petición | Demanda de uno o varios respaldos; admite satisfacción parcial y saldo. |
 | Asignación | Decisión de Gestión de Personas que habilita a la unidad receptora a utilizar un respaldo concreto. |
@@ -102,7 +113,7 @@ Las decisiones anteriores P0/P1 sobre separación de unidades, continuidad por S
 | V3.1-0 · Consolidación | Esta especificación coherente y revisada por el responsable. | Enlaces, decisiones, alcance y diff; no acredita funcionamiento. |
 | V3.1-1 · Ausencias | Tras resolver actos de aprobación y documento: ausencia con/sin candidato y ruta de autorización diferenciada. | Policies, transiciones, historial y acceso al expediente; riesgo de exposición de datos. |
 | V3.1-1D · Integración y bandejas | Fase 1 cerrada funcionalmente el 15-12-2026; consulta histórica y bandejas con acceso mínimo por perfil. | Evidencia y observaciones en continuidad; UX-1D-01 queda diferida. |
-| V3.1-2 · Banco de Respaldos | Siguiente incremento funcional; depende de ausencia aprobada y reglas de procedencia. Disponibilidad y alta externa excepcional auditadas. | Planificación y autorización propias; versiones, visibilidad mínima, cierre no automático y riesgo de duplicados. |
+| V3.1-2 · Banco de Respaldos | Implementada y aceptada funcionalmente con observaciones visuales; depende de ausencia aprobada y reglas de procedencia. Disponibilidad y alta externa excepcional auditadas. | Validación técnica MYSQL-QA-03 favorable; UX-F2-01 diferida y commit pendiente de autorización. |
 | V3.1-3 · Peticiones/asignaciones | Depende del banco; petición parcial y asignación directa individual, sin doble asignación. | Permisos y concurrencia MySQL aislada **antes de activar** asignación concurrente. |
 | V3.1-4 · Contrataciones/reservas | Depende de asignación y regla de secuencia DF-006/018; borrador reserva, envío exige candidato. | Liberación manual, períodos, aislamiento y concurrencia MySQL aislada **antes de activar** reservas. |
 | V3.1-5 · Documentos/formalización | Depende de contratación y definición documental; versiones previas a firma, evidencia manual y consumo único. | Archivos privados, hash, rollback, permisos y concurrencia MySQL aislada **antes de activar** consumo. |
@@ -115,9 +126,9 @@ Cada fase exige aprobación humana independiente de alcance, archivos, migracion
 1. Secuencia transaccional de DF-006 frente a DF-001 y DF-018: momento de creación, asignación y reserva de respaldo con candidato, y tratamiento de rechazo.
 2. Acto, actor y evidencia de cierre de ausencia sin candidato (DF-007); no asumir firma.
 3. Efectos y autoridad de rectificación de ausencia sobre respaldos ya asignados, reservados, en trámite o consumidos.
-4. Tratamiento explícito de respaldos históricos V3 en la convivencia con banco nuevo, sin inferir ausencias.
+4. Eventual migración o integración funcional futura de respaldos históricos V3: Fase 2 los conserva separados y bloquea conflictos según DF-045.
 5. Contenido, autoridad y plantillas definitivas de documentos; valor probatorio de referencia y archivo de firma registrados manualmente.
 6. Procedimiento de cierre administrativo de respaldo y de recuperación excepcional, incluida decisión sobre contratación original y aviso a afectados.
-7. Mecanismo técnico concreto de bloqueo, restricciones e idempotencia y pruebas MySQL aisladas; la aprobación funcional no lo selecciona.
-8. Matriz detallada de permisos y responsabilidades entre Solicitante, jefaturas y Gestión de Personas, incluida segregación de excepciones y acceso mínimo.
+7. Validación de concurrencia e integridad en MySQL 8.4 aislado; Fase 2 usa exclusión compartida por funcionario y restricciones de identidad.
+8. Matriz detallada de permisos para fases posteriores; Fase 2 establece permisos específicos y autoridad de jefatura GP conforme a DF-043.
 9. Requisitos normativos e institucionales aplicables, a validar con responsables competentes antes de convertirlos en restricciones del sistema.
