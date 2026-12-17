@@ -32,6 +32,17 @@ class RolesPermisosSeeder extends Seeder
             'respaldos.autorizar_externo',
             'respaldos.ver_historial',
             'respaldos.ver_adjuntos',
+            'solicitudes_respaldo.crear',
+            'solicitudes_respaldo.ver',
+            'solicitudes_respaldo.editar',
+            'solicitudes_respaldo.enviar',
+            'solicitudes_respaldo.cancelar',
+            'solicitudes_respaldo.revisar',
+            'solicitudes_respaldo.decidir',
+            'solicitudes_respaldo.asignar',
+            'solicitudes_respaldo.asignar_directo',
+            'solicitudes_respaldo.liberar',
+            'solicitudes_respaldo.ver_recibidas',
             'tramites.adjuntos.cargar',
             'tramites.adjuntos.descargar',
             'tramites.adjuntos.anular',
@@ -64,7 +75,8 @@ class RolesPermisosSeeder extends Seeder
         }
 
         // El acceso funcional a ausencias no se concede por administración técnica.
-        $adminPermissions = array_values(array_diff($permissions, ['ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'respaldos.ver', 'respaldos.registrar', 'respaldos.corregir', 'respaldos.autorizar_externo', 'respaldos.ver_historial', 'respaldos.ver_adjuntos']));
+        $adminPermissions = array_values(array_filter($permissions, fn (string $permission): bool => ! str_starts_with($permission, 'ausencias.')
+            && ! str_starts_with($permission, 'respaldos.') && ! str_starts_with($permission, 'solicitudes_respaldo.')));
 
         $rolePermissions = [
             'Jefatura GP' => ['respaldos.autorizar_externo'],
@@ -75,6 +87,12 @@ class RolesPermisosSeeder extends Seeder
                 'respaldos.corregir',
                 'respaldos.ver_historial',
                 'respaldos.ver_adjuntos',
+                'solicitudes_respaldo.revisar',
+                'solicitudes_respaldo.decidir',
+                'solicitudes_respaldo.asignar',
+                'solicitudes_respaldo.asignar_directo',
+                'solicitudes_respaldo.liberar',
+                'solicitudes_respaldo.ver_recibidas',
                 'ausencias.validar_gp',
                 'ausencias.ver_historial',
                 'dotacion.ver',
@@ -94,6 +112,12 @@ class RolesPermisosSeeder extends Seeder
                 'tramites.ver_todos',
             ],
             'Solicitante' => [
+                'solicitudes_respaldo.crear',
+                'solicitudes_respaldo.ver',
+                'solicitudes_respaldo.editar',
+                'solicitudes_respaldo.enviar',
+                'solicitudes_respaldo.cancelar',
+                'solicitudes_respaldo.ver_recibidas',
                 'ausencias.ver_historial',
                 'ausencias.enviar',
                 'ausencias.autorizar_jefatura',

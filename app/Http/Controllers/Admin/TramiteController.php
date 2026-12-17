@@ -33,9 +33,9 @@ class TramiteController extends Controller
             ->withQueryString()
             ->through(fn ($tramite) => $presentador->make($tramite, $navigationContext));
 
-        $tipos = TipoTramite::query()->whereNotIn('codigo', ['AUSENCIA', 'RESPALDO_ADMINISTRATIVO'])->orderBy('nombre')->get(['id', 'nombre']);
+        $tipos = TipoTramite::query()->whereIn('codigo', ConsultarTramites::TIPOS_GENERICOS)->orderBy('nombre')->get(['id', 'nombre']);
         $estados = EstadoTramite::query()
-            ->whereHas('tipoTramite', fn ($query) => $query->whereNotIn('codigo', ['AUSENCIA', 'RESPALDO_ADMINISTRATIVO']))
+            ->whereHas('tipoTramite', fn ($query) => $query->whereIn('codigo', ConsultarTramites::TIPOS_GENERICOS))
             ->with('tipoTramite:id,nombre')
             ->when($filters['tipo'] ?? null, fn ($query, $tipo) => $query->where('tipo_tramite_id', $tipo))
             ->orderBy('tipo_tramite_id')
@@ -43,7 +43,7 @@ class TramiteController extends Controller
             ->get(['id', 'tipo_tramite_id', 'nombre']);
         $unidades = UnidadOrganizacional::query()->orderBy('nombre')->get(['id', 'nombre']);
         $creadores = User::query()
-            ->whereHas('tramitesCreados', fn ($query) => $query->whereHas('tipoTramite', fn ($tipo) => $tipo->whereNotIn('codigo', ['AUSENCIA', 'RESPALDO_ADMINISTRATIVO'])))
+            ->whereHas('tramitesCreados', fn ($query) => $query->whereHas('tipoTramite', fn ($tipo) => $tipo->whereIn('codigo', ConsultarTramites::TIPOS_GENERICOS)))
             ->orderBy('name')
             ->get(['id', 'name']);
 

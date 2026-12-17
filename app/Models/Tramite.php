@@ -56,6 +56,11 @@ class Tramite extends Model
         return $this->hasOne(RespaldoAdministrativo::class);
     }
 
+    public function solicitudRespaldo(): HasOne
+    {
+        return $this->hasOne(SolicitudRespaldo::class);
+    }
+
     public function revisionReemplazo(): HasOne
     {
         return $this->hasOne(ReemplazoRevision::class);

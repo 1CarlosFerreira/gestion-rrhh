@@ -19,6 +19,7 @@ use App\Http\Controllers\ReemplazoController;
 use App\Http\Controllers\ReemplazoDocumentoController;
 use App\Http\Controllers\ReemplazoFormalizacionController;
 use App\Http\Controllers\RespaldoAdministrativoController;
+use App\Http\Controllers\SolicitudRespaldoController;
 use App\Http\Controllers\TramiteAdjuntoController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,22 @@ Route::redirect('/', '/login');
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function (): void {
+    Route::prefix('solicitudes-respaldo')->name('solicitudes-respaldo.')->group(function (): void {
+        Route::get('/', [SolicitudRespaldoController::class, 'index'])->name('index');
+        Route::get('/crear', [SolicitudRespaldoController::class, 'create'])->name('create');
+        Route::post('/', [SolicitudRespaldoController::class, 'store'])->name('store');
+        Route::get('/recibidas', [SolicitudRespaldoController::class, 'received'])->name('recibidas');
+        Route::get('/asignacion-directa', [SolicitudRespaldoController::class, 'direct'])->name('direct');
+        Route::post('/asignacion-directa', [SolicitudRespaldoController::class, 'storeDirect'])->name('direct.store');
+        Route::post('/asignaciones/{asignacion}/liberar', [SolicitudRespaldoController::class, 'release'])->name('release');
+        Route::get('/{solicitud}', [SolicitudRespaldoController::class, 'show'])->name('show');
+        Route::get('/{solicitud}/editar', [SolicitudRespaldoController::class, 'edit'])->name('edit');
+        Route::put('/{solicitud}', [SolicitudRespaldoController::class, 'update'])->name('update');
+        Route::post('/{solicitud}/enviar', [SolicitudRespaldoController::class, 'send'])->name('send');
+        Route::post('/{solicitud}/decision', [SolicitudRespaldoController::class, 'decide'])->name('decide');
+        Route::post('/{solicitud}/cancelar', [SolicitudRespaldoController::class, 'cancel'])->name('cancel');
+        Route::post('/{solicitud}/asignaciones', [SolicitudRespaldoController::class, 'assign'])->name('assign');
+    });
     Route::prefix('respaldos')->name('respaldos.')->group(function (): void {
         Route::get('/', [RespaldoAdministrativoController::class, 'index'])->name('index');
         Route::get('/crear', [RespaldoAdministrativoController::class, 'create'])->name('create');

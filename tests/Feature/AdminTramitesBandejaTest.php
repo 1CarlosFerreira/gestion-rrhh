@@ -310,7 +310,7 @@ class AdminTramitesBandejaTest extends TestCase
             ->assertDontSee('https://evil.example/steal', false);
     }
 
-    public function test_tipo_sin_detalle_implementado_se_maneja_de_forma_segura(): void
+    public function test_tipo_futuro_no_se_expone_en_la_bandeja_generica(): void
     {
         $tipo = TipoTramite::query()->create(['codigo' => 'FUTURO', 'nombre' => 'Proceso futuro', 'activo' => true]);
         $estado = EstadoTramite::query()->create([
@@ -329,9 +329,7 @@ class AdminTramitesBandejaTest extends TestCase
         $this->actingAs($this->administrador)
             ->get(route('admin.tramites.index'))
             ->assertOk()
-            ->assertSeeText($tramite->codigo)
-            ->assertSeeText('Asunto no disponible')
-            ->assertSeeText('Detalle no disponible');
+            ->assertDontSeeText($tramite->codigo);
     }
 
     private function crearTramite(

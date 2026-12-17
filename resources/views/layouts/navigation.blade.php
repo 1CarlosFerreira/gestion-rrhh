@@ -14,7 +14,7 @@
                 </a>
                 <div class="hidden items-center gap-4 sm:flex lg:gap-8">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-nav-link>
-                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades', 'respaldos.ver'])
+                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades', 'respaldos.ver', 'solicitudes_respaldo.ver', 'solicitudes_respaldo.revisar', 'solicitudes_respaldo.ver_recibidas'])
                         <x-dropdown align="left" width="w-64">
                             <x-slot name="trigger">
                             <button type="button" :aria-expanded="open" @keydown.escape.stop="open = false" @class([
@@ -50,6 +50,12 @@
                                     @endcan
                                     @can('viewAny', App\Models\RespaldoAdministrativo::class)
                                         <x-dropdown-link :href="route('respaldos.index')" :class="request()->routeIs('respaldos.*') ? 'bg-brand-primary-soft text-brand-primary-dark font-medium' : ''">Banco de Respaldos</x-dropdown-link>
+                                    @endcan
+                                    @can('viewAny', App\Models\SolicitudRespaldo::class)
+                                        <x-dropdown-link :href="route('solicitudes-respaldo.index')">Solicitudes de respaldos</x-dropdown-link>
+                                    @endcan
+                                    @can('solicitudes_respaldo.ver_recibidas')
+                                        <x-dropdown-link :href="route('solicitudes-respaldo.recibidas')">Respaldos recibidos</x-dropdown-link>
                                     @endcan
                                 </div>
                             </x-slot>
@@ -168,6 +174,8 @@
     <div id="navigation-mobile" x-show="open" @keydown.escape.stop="open = false" style="display: none;" class="border-t px-4 py-3 sm:hidden">
         <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-responsive-nav-link>
                 @can('viewAny', App\Models\RespaldoAdministrativo::class)<x-responsive-nav-link :href="route('respaldos.index')" :active="request()->routeIs('respaldos.*')">Banco de Respaldos</x-responsive-nav-link>@endcan
+        @can('viewAny', App\Models\SolicitudRespaldo::class)<x-responsive-nav-link :href="route('solicitudes-respaldo.index')" :active="request()->routeIs('solicitudes-respaldo.*')">Solicitudes de respaldos</x-responsive-nav-link>@endcan
+        @can('solicitudes_respaldo.ver_recibidas')<x-responsive-nav-link :href="route('solicitudes-respaldo.recibidas')" :active="request()->routeIs('solicitudes-respaldo.recibidas')">Respaldos recibidos</x-responsive-nav-link>@endcan
         @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades'])
             <section class="mt-3 border-t border-gray-100 pt-3">
                 <h2 class="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Trámites</h2>

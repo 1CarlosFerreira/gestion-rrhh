@@ -109,6 +109,9 @@ class AdministrarRespaldo
         $this->transaccion->ejecutar([$version->funcionario_origen_id], function () use ($respaldo, $actor, $motivo): void {
             $respaldo = RespaldoAdministrativo::query()->with(['tramite.estadoTramite', 'ausencia.tramite.estadoTramite', 'vigente'])->lockForUpdate()->findOrFail($respaldo->id);
             Gate::forUser($actor)->authorize('correct', $respaldo);
+            if ($respaldo->asignaciones()->whereNull('liberado_at')->exists()) {
+                throw ValidationException::withMessages(['respaldo' => 'Libere la asignación activa antes de promover una nueva versión.']);
+            }
             $ausencia = $respaldo->ausencia;
             if ($respaldo->origen !== 'AUSENCIA' || $respaldo->tramite->estadoTramite?->codigo !== 'DISPONIBLE'
                 || $ausencia?->tramite?->estadoTramite?->codigo !== 'APROBADA' || $ausencia->funcionario_id !== $respaldo->vigente->funcionario_origen_id) {
@@ -171,6 +174,9 @@ class AdministrarRespaldo
                 throw ValidationException::withMessages(['correccion' => 'La propuesta cambió; reintente.']);
             }
             if ($aprobar) {
+                if ($respaldo->asignaciones()->whereNull('liberado_at')->exists()) {
+                    throw ValidationException::withMessages(['respaldo' => 'Libere la asignación activa antes de aprobar la corrección.']);
+                }
                 $this->evidenciaRespaldo->validar($pendiente->propuesta, $respaldo->tramite_id);
                 $this->sinConflictos($this->datos($pendiente->propuesta), $respaldo->id);
                 $respaldo->update(['version_vigente_id' => $pendiente->version_propuesta_id]);

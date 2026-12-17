@@ -48,4 +48,9 @@ class RespaldoAdministrativo extends Model
     {
         return $this->hasOne(RespaldoCorreccionPendiente::class, 'respaldo_id');
     }
+
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(RespaldoAsignacion::class, 'respaldo_id');
+    }
 }

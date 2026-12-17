@@ -1,0 +1,46 @@
+<x-app-layout>
+    <x-slot name="header"><h2 class="text-xl font-semibold">Solicitud {{ $solicitud->tramite->codigo }}</h2></x-slot>
+    <div class="mx-auto max-w-5xl space-y-5 p-6">
+        @if(session('status')) <p role="status" class="rounded bg-green-50 p-3">{{ session('status') }}</p> @endif
+        @if($errors->any()) <div role="alert" class="rounded bg-red-50 p-3 text-red-800">{{ $errors->first() }}</div> @endif
+        <section class="grid gap-3 rounded bg-white p-5 shadow sm:grid-cols-2">
+            <p><strong>Estado:</strong> {{ $solicitud->tramite->estadoTramite->nombre }}</p>
+            <p><strong>Unidad:</strong> {{ $solicitud->unidadReceptora->nombre }}</p>
+            <p><strong>Período:</strong> {{ $solicitud->fecha_desde->format('d/m/Y') }} – {{ $solicitud->fecha_hasta->format('d/m/Y') }}</p>
+            <p><strong>Atención:</strong> {{ $solicitud->cantidadAsignada() }} de {{ $solicitud->cantidad }}; pendiente {{ $solicitud->saldoPendiente() }}</p>
+            <p class="sm:col-span-2"><strong>Justificación:</strong> {{ $solicitud->justificacion }}</p>
+        </section>
+        @can('update', $solicitud)<a class="text-brand-primary underline" href="{{ route('solicitudes-respaldo.edit', $solicitud) }}">Corregir borrador</a>@endcan
+        @can('send', $solicitud)<form method="POST" action="{{ route('solicitudes-respaldo.send', $solicitud) }}">@csrf<button class="rounded bg-brand-primary px-4 py-2 text-white">Enviar a Gestión de Personas</button></form>@endcan
+        @can('cancel', $solicitud)
+            @if(in_array($solicitud->tramite->estadoTramite->codigo, ['BORRADOR', 'DEVUELTA_PARA_CORRECCION', 'ENVIADA_GESTION_PERSONAS']) && $solicitud->cantidadAsignada() === 0)
+                <form method="POST" action="{{ route('solicitudes-respaldo.cancel', $solicitud) }}" class="rounded bg-white p-4 shadow">@csrf<label>Motivo de cancelación<input class="mx-2 rounded border-gray-300" name="motivo" required></label><button class="text-red-700 underline">Cancelar solicitud</button></form>
+            @endif
+        @endcan
+        @if($gp && $solicitud->tramite->estadoTramite->codigo === 'ENVIADA_GESTION_PERSONAS')
+            <section class="space-y-3 rounded bg-white p-5 shadow"><h3 class="font-semibold">Decidir solicitud</h3>
+                <form method="POST" action="{{ route('solicitudes-respaldo.decide', $solicitud) }}" class="flex flex-wrap gap-3">@csrf<input class="grow rounded border-gray-300" name="motivo" placeholder="Motivo obligatorio" required><button name="decision" value="DEVOLVER" class="text-brand-primary underline">Devolver</button><button name="decision" value="RECHAZAR" class="text-red-700 underline">Rechazar</button></form>
+                @if($solicitud->cantidadAsignada() > 0)<p class="text-sm text-gray-600">Libere primero las asignaciones activas para devolver o rechazar.</p>@endif
+            </section>
+            @if($solicitud->saldoPendiente() > 0)
+                <section class="space-y-3 rounded bg-white p-5 shadow"><h3 class="font-semibold">Respaldos compatibles</h3>
+                    @forelse($compatibles as $respaldo)
+                        <form method="POST" action="{{ route('solicitudes-respaldo.assign', $solicitud) }}" class="flex flex-wrap items-end gap-3 border-t pt-3">@csrf
+                            <input type="hidden" name="respaldo_id" value="{{ $respaldo->id }}"><input type="hidden" name="unidad_receptora_id" value="{{ $solicitud->unidad_receptora_id }}"><input type="hidden" name="fecha_desde" value="{{ $solicitud->fecha_desde->toDateString() }}"><input type="hidden" name="fecha_hasta" value="{{ $solicitud->fecha_hasta->toDateString() }}">
+                            <p class="text-sm">{{ $respaldo->tramite->codigo }} · {{ $respaldo->vigente->fecha_desde->format('d/m/Y') }} – {{ $respaldo->vigente->fecha_hasta->format('d/m/Y') }}</p>
+                            <label class="text-sm">Fundamento<input class="block rounded border-gray-300" name="fundamento" maxlength="2000" required></label><button class="rounded bg-brand-primary px-3 py-2 text-white">Asignar</button>
+                        </form>
+                    @empty <p class="text-sm text-gray-600">No hay respaldos compatibles disponibles.</p> @endforelse
+                </section>
+            @endif
+        @endif
+        <section class="rounded bg-white p-5 shadow"><h3 class="font-semibold">Asignaciones</h3>
+            @forelse($solicitud->asignaciones as $asignacion)
+                <div class="flex flex-wrap items-center gap-3 border-t py-3 text-sm"><span>{{ $asignacion->respaldo->tramite->codigo }} · {{ $asignacion->fecha_desde->format('d/m/Y') }} – {{ $asignacion->fecha_hasta->format('d/m/Y') }} · {{ $asignacion->liberado_at ? 'Liberada' : 'Activa' }}</span>
+                    @if($gp && !$asignacion->liberado_at)<form method="POST" action="{{ route('solicitudes-respaldo.release', $asignacion) }}" class="flex gap-2">@csrf<input class="rounded border-gray-300" name="motivo" placeholder="Motivo de liberación" required><button class="text-red-700 underline">Liberar</button></form>@endif
+                </div>
+            @empty <p class="mt-2 text-sm text-gray-600">Aún no hay asignaciones.</p> @endforelse
+        </section>
+        <section class="rounded bg-white p-5 shadow"><h3 class="font-semibold">Historial</h3><ol class="mt-2 space-y-2 text-sm">@foreach($solicitud->tramite->historial as $evento)<li>{{ $evento->occurred_at?->format('d/m/Y H:i') }} · {{ str_replace('_', ' ', $evento->action_code) }} @if($evento->observation) · {{ $evento->observation }} @endif</li>@endforeach</ol></section>
+    </div>
+</x-app-layout>

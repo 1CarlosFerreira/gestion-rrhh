@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Actions\Tramites\ConsultarTramites;
 use App\Models\Tramite;
 use App\Models\User;
 use App\Services\Accesos\AccesoOperativoService;
@@ -41,6 +42,10 @@ class TramitePolicy
 
         if ($tramite->tipoTramite?->codigo === 'RESPALDO_ADMINISTRATIVO') {
             return $user->can('respaldos.ver');
+        }
+
+        if (! in_array($tramite->tipoTramite?->codigo, ConsultarTramites::TIPOS_GENERICOS, true)) {
+            return false;
         }
 
         if ($user->can('tramites.ver_todos')) {

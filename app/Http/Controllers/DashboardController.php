@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Tramites\ConsultarTramites;
 use App\Models\Persona;
 use App\Models\Tramite;
 use App\Models\UnidadOrganizacional;
@@ -51,7 +52,7 @@ class DashboardController extends Controller
         if ($user->active && $user->can('tramites.ver_unidades')) {
             $unidadesAutorizadas = $alcanceReemplazos->unidadesAutorizadas($user, today())->pluck('id');
             $tramitesAbiertos = Tramite::query()
-                ->whereHas('tipoTramite', fn ($query) => $query->whereNotIn('codigo', ['AUSENCIA', 'RESPALDO_ADMINISTRATIVO']))
+                ->whereHas('tipoTramite', fn ($query) => $query->whereIn('codigo', ConsultarTramites::TIPOS_GENERICOS))
                 ->whereNull('finalized_at');
             $contexto->filtrarVisibles($tramitesAbiertos, $user, today(), $unidadesAutorizadas);
             $requierenAtencion = fn ($query) => $query

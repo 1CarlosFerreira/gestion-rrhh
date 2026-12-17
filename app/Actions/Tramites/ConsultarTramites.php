@@ -8,12 +8,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ConsultarTramites
 {
+    public const TIPOS_GENERICOS = ['REEMPLAZO'];
+
     public function execute(array $filters = []): Builder
     {
         $search = trim((string) ($filters['buscar'] ?? ''));
 
         return Tramite::query()
-            ->whereHas('tipoTramite', fn (Builder $tipo) => $tipo->whereNotIn('codigo', ['AUSENCIA', 'RESPALDO_ADMINISTRATIVO']))
+            ->whereHas('tipoTramite', fn (Builder $tipo) => $tipo->whereIn('codigo', self::TIPOS_GENERICOS))
             ->with([
                 'tipoTramite:id,codigo,nombre',
                 'estadoTramite:id,tipo_tramite_id,codigo,nombre',
