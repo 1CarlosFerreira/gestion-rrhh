@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Reemplazos\AnularSolicitudTransitoriaAction;
 use App\Models\CalidadContractual;
+use App\Models\ContratoRespaldo;
 use App\Models\PersonaUnidadVinculo;
 use App\Models\RespaldoAdministrativo;
 use App\Models\SolicitudRespaldo;
@@ -12,6 +13,7 @@ use App\Models\UnidadOrganizacional;
 use App\Models\UnidadResponsable;
 use App\Models\UserUnidadAcceso;
 use App\Policies\CalidadContractualPolicy;
+use App\Policies\ContratoRespaldoPolicy;
 use App\Policies\PersonaUnidadVinculoPolicy;
 use App\Policies\RespaldoAdministrativoPolicy;
 use App\Policies\SolicitudRespaldoPolicy;
@@ -23,6 +25,8 @@ use App\Policies\UnidadResponsablePolicy;
 use App\Policies\UserUnidadAccesoPolicy;
 use App\Services\Ausencias\AusenciaTransitionGuard;
 use App\Services\Reemplazos\ReemplazoTransitionGuard;
+use App\Services\Respaldos\ContratoRespaldoTransitionGuard;
+use App\Services\Respaldos\OperacionContratoRespaldo;
 use App\Services\Respaldos\OperacionSolicitudRespaldo;
 use App\Services\Respaldos\OperacionTransicionRespaldo;
 use App\Services\Respaldos\RespaldoTransitionGuard;
@@ -37,7 +41,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AnularSolicitudTransitoriaAction::class);
         $this->app->scoped(OperacionTransicionRespaldo::class);
         $this->app->scoped(OperacionSolicitudRespaldo::class);
-        $this->app->tag([ReemplazoTransitionGuard::class, AusenciaTransitionGuard::class, RespaldoTransitionGuard::class, SolicitudRespaldoTransitionGuard::class], 'tramite.transition.guards');
+        $this->app->scoped(OperacionContratoRespaldo::class);
+        $this->app->tag([ReemplazoTransitionGuard::class, AusenciaTransitionGuard::class, RespaldoTransitionGuard::class, SolicitudRespaldoTransitionGuard::class, ContratoRespaldoTransitionGuard::class], 'tramite.transition.guards');
     }
 
     public function boot(): void
@@ -45,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Tramite::class, TramitePolicy::class);
         Gate::policy(RespaldoAdministrativo::class, RespaldoAdministrativoPolicy::class);
         Gate::policy(SolicitudRespaldo::class, SolicitudRespaldoPolicy::class);
+        Gate::policy(ContratoRespaldo::class, ContratoRespaldoPolicy::class);
         Gate::define('crear-ausencia', TramiteAusenciaPolicy::class.'@create');
         Gate::define('ver-ausencia', TramiteAusenciaPolicy::class.'@view');
         Gate::define('editar-ausencia', TramiteAusenciaPolicy::class.'@update');

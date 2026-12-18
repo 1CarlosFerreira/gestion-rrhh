@@ -43,6 +43,13 @@ class RolesPermisosSeeder extends Seeder
             'solicitudes_respaldo.asignar_directo',
             'solicitudes_respaldo.liberar',
             'solicitudes_respaldo.ver_recibidas',
+            'contratos_respaldo.crear',
+            'contratos_respaldo.ver',
+            'contratos_respaldo.editar',
+            'contratos_respaldo.enviar',
+            'contratos_respaldo.revisar',
+            'contratos_respaldo.decidir',
+            'contratos_respaldo.cancelar',
             'tramites.adjuntos.cargar',
             'tramites.adjuntos.descargar',
             'tramites.adjuntos.anular',
@@ -76,7 +83,8 @@ class RolesPermisosSeeder extends Seeder
 
         // El acceso funcional a ausencias no se concede por administración técnica.
         $adminPermissions = array_values(array_filter($permissions, fn (string $permission): bool => ! str_starts_with($permission, 'ausencias.')
-            && ! str_starts_with($permission, 'respaldos.') && ! str_starts_with($permission, 'solicitudes_respaldo.')));
+            && ! str_starts_with($permission, 'respaldos.') && ! str_starts_with($permission, 'solicitudes_respaldo.')
+            && ! str_starts_with($permission, 'contratos_respaldo.')));
 
         $rolePermissions = [
             'Jefatura GP' => ['respaldos.autorizar_externo'],
@@ -93,6 +101,9 @@ class RolesPermisosSeeder extends Seeder
                 'solicitudes_respaldo.asignar_directo',
                 'solicitudes_respaldo.liberar',
                 'solicitudes_respaldo.ver_recibidas',
+                'contratos_respaldo.revisar',
+                'contratos_respaldo.decidir',
+                'contratos_respaldo.cancelar',
                 'ausencias.validar_gp',
                 'ausencias.ver_historial',
                 'dotacion.ver',
@@ -118,6 +129,10 @@ class RolesPermisosSeeder extends Seeder
                 'solicitudes_respaldo.enviar',
                 'solicitudes_respaldo.cancelar',
                 'solicitudes_respaldo.ver_recibidas',
+                'contratos_respaldo.crear',
+                'contratos_respaldo.ver',
+                'contratos_respaldo.editar',
+                'contratos_respaldo.enviar',
                 'ausencias.ver_historial',
                 'ausencias.enviar',
                 'ausencias.autorizar_jefatura',

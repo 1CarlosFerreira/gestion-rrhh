@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserUnidadAccesoController;
 use App\Http\Controllers\AnulacionTransitoriaController;
 use App\Http\Controllers\AusenciaController;
+use App\Http\Controllers\ContratoRespaldoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GestionPersonasReemplazoController;
 use App\Http\Controllers\ProfileController;
@@ -28,6 +29,15 @@ Route::redirect('/', '/login');
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function (): void {
+    Route::prefix('contratos-respaldo')->name('contratos-respaldo.')->group(function (): void {
+        Route::get('/', [ContratoRespaldoController::class, 'index'])->name('index');
+        Route::post('/', [ContratoRespaldoController::class, 'store'])->name('store');
+        Route::get('/{contrato}', [ContratoRespaldoController::class, 'show'])->name('show');
+        Route::put('/{contrato}', [ContratoRespaldoController::class, 'update'])->name('update');
+        Route::post('/{contrato}/enviar', [ContratoRespaldoController::class, 'send'])->name('send');
+        Route::post('/{contrato}/decision', [ContratoRespaldoController::class, 'decide'])->name('decide');
+        Route::post('/{contrato}/cancelar', [ContratoRespaldoController::class, 'cancel'])->name('cancel');
+    });
     Route::prefix('solicitudes-respaldo')->name('solicitudes-respaldo.')->group(function (): void {
         Route::get('/', [SolicitudRespaldoController::class, 'index'])->name('index');
         Route::get('/crear', [SolicitudRespaldoController::class, 'create'])->name('create');

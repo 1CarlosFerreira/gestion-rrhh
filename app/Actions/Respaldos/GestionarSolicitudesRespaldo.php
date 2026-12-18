@@ -113,6 +113,8 @@ class GestionarSolicitudesRespaldo
                 }
             }
 
+            app(GestionarContratosRespaldo::class)->crearAutomaticoBajoBloqueo($actor, $respaldo, $asignacion);
+
             return $asignacion;
         });
     }
@@ -123,23 +125,31 @@ class GestionarSolicitudesRespaldo
         $this->transaccion->ejecutar([$version->funcionario_origen_id], function () use ($actor, $asignacion, $motivo): void {
             $respaldo = RespaldoAdministrativo::query()->lockForUpdate()->findOrFail($asignacion->respaldo_id);
             $asignacion = RespaldoAsignacion::query()->lockForUpdate()->findOrFail($asignacion->id);
-            $solicitud = $asignacion->solicitud_respaldo_id === null ? null : SolicitudRespaldo::query()->lockForUpdate()->findOrFail($asignacion->solicitud_respaldo_id);
-            Gate::forUser($actor)->authorize('release', SolicitudRespaldo::class);
-            if (blank($motivo) || $asignacion->liberado_at !== null
-                || ! DB::table('respaldo_asignaciones_activas')->where('respaldo_id', $respaldo->id)->where('asignacion_id', $asignacion->id)->exists()) {
-                throw ValidationException::withMessages(['asignacion' => 'La asignación no está activa o falta el motivo.']);
-            }
-            $asignacion->update(['liberado_por' => $actor->id, 'liberado_at' => now(), 'motivo_liberacion' => trim($motivo)]);
-            DB::table('respaldo_asignaciones_activas')->where('respaldo_id', $respaldo->id)->where('asignacion_id', $asignacion->id)->delete();
-            $this->historia($respaldo->tramite, $actor, 'LIBERAR_ASIGNACION', $asignacion->id, $motivo);
-            if ($solicitud !== null) {
-                $this->historia($solicitud->tramite, $actor, 'LIBERAR_ASIGNACION', $asignacion->id, $motivo);
-                if ($solicitud->tramite->estadoTramite?->codigo === 'ATENDIDA') {
-                    $this->operacion->ejecutar($solicitud->id, 'REABRIR', $actor->id,
-                        fn () => $this->transicionar->execute($solicitud->tramite, 'REABRIR', $actor, $motivo));
-                }
-            }
+            $this->liberarBajoBloqueo($actor, $respaldo, $asignacion, $motivo);
         });
+    }
+
+    public function liberarBajoBloqueo(User $actor, RespaldoAdministrativo $respaldo, RespaldoAsignacion $asignacion, string $motivo): void
+    {
+        $solicitud = $asignacion->solicitud_respaldo_id === null ? null : SolicitudRespaldo::query()->lockForUpdate()->findOrFail($asignacion->solicitud_respaldo_id);
+        Gate::forUser($actor)->authorize('release', SolicitudRespaldo::class);
+        if (blank($motivo) || $asignacion->liberado_at !== null
+            || ! DB::table('respaldo_asignaciones_activas')->where('respaldo_id', $respaldo->id)->where('asignacion_id', $asignacion->id)->exists()) {
+            throw ValidationException::withMessages(['asignacion' => 'La asignación no está activa o falta el motivo.']);
+        }
+        if (DB::table('reservas_contrato_respaldo_activas')->where('respaldo_id', $respaldo->id)->exists()) {
+            throw ValidationException::withMessages(['asignacion' => 'Cancele y libere la reserva contractual antes de liberar la asignación.']);
+        }
+        $asignacion->update(['liberado_por' => $actor->id, 'liberado_at' => now(), 'motivo_liberacion' => trim($motivo)]);
+        DB::table('respaldo_asignaciones_activas')->where('respaldo_id', $respaldo->id)->where('asignacion_id', $asignacion->id)->delete();
+        $this->historia($respaldo->tramite, $actor, 'LIBERAR_ASIGNACION', $asignacion->id, $motivo);
+        if ($solicitud !== null) {
+            $this->historia($solicitud->tramite, $actor, 'LIBERAR_ASIGNACION', $asignacion->id, $motivo);
+            if ($solicitud->tramite->estadoTramite?->codigo === 'ATENDIDA') {
+                $this->operacion->ejecutar($solicitud->id, 'REABRIR', $actor->id,
+                    fn () => $this->transicionar->execute($solicitud->tramite, 'REABRIR', $actor, $motivo));
+            }
+        }
     }
 
     private function validarDatos(User $actor, array $datos): void

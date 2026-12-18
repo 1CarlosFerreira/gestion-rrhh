@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             AusenciaFundamentosSeeder::class,
             RespaldoAdministrativoSeeder::class,
             SolicitudRespaldoSeeder::class,
+            ContratoRespaldoSeeder::class,
             AnulacionesTransitoriasV3Seeder::class,
             ClasificacionesAreaOficialesSeeder::class,
             TiposDocumentoSeeder::class,

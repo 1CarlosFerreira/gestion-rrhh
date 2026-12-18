@@ -98,7 +98,20 @@ class ConflictosPeriodosTransitorios
             $consulta->lockForUpdate();
         }
 
-        return $consulta->first(['id']) !== null;
+        if ($consulta->first(['id']) !== null) {
+            return true;
+        }
+
+        $contratos = DB::table('reservas_contrato_persona')
+            ->where('persona_id', $personaId)
+            ->whereNull('liberado_at')
+            ->whereDate('fecha_desde', '<=', $hasta)
+            ->whereDate('fecha_hasta', '>=', $desde);
+        if ($bloquear) {
+            $contratos->lockForUpdate();
+        }
+
+        return $contratos->exists();
     }
 
     private function exigirTransaccion(): void

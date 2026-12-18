@@ -14,7 +14,7 @@
                 </a>
                 <div class="hidden items-center gap-4 sm:flex lg:gap-8">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">Inicio</x-nav-link>
-                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades', 'respaldos.ver', 'solicitudes_respaldo.ver', 'solicitudes_respaldo.revisar', 'solicitudes_respaldo.ver_recibidas'])
+                    @canany(['crear-ausencia', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'crear-reemplazo', 'reemplazos.revisar', 'tramites.ver_todos', 'tramites.ver_unidades', 'respaldos.ver', 'solicitudes_respaldo.ver', 'solicitudes_respaldo.revisar', 'solicitudes_respaldo.ver_recibidas', 'contratos_respaldo.ver', 'contratos_respaldo.revisar'])
                         <x-dropdown align="left" width="w-64">
                             <x-slot name="trigger">
                             <button type="button" :aria-expanded="open" @keydown.escape.stop="open = false" @class([
@@ -56,6 +56,9 @@
                                     @endcan
                                     @can('solicitudes_respaldo.ver_recibidas')
                                         <x-dropdown-link :href="route('solicitudes-respaldo.recibidas')">Respaldos recibidos</x-dropdown-link>
+                                    @endcan
+                                    @can('viewAny', App\Models\ContratoRespaldo::class)
+                                        <x-dropdown-link :href="route('contratos-respaldo.index')">Contratos desde respaldos</x-dropdown-link>
                                     @endcan
                                 </div>
                             </x-slot>
