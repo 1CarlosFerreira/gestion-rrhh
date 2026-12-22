@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserUnidadAccesoController;
 use App\Http\Controllers\AnulacionTransitoriaController;
 use App\Http\Controllers\AusenciaController;
+use App\Http\Controllers\ContratoDocumentoController;
 use App\Http\Controllers\ContratoRespaldoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GestionPersonasReemplazoController;
@@ -30,6 +31,13 @@ Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verif
 
 Route::middleware('auth')->group(function (): void {
     Route::prefix('contratos-respaldo')->name('contratos-respaldo.')->group(function (): void {
+        Route::get('/{contrato}/documentos/previsualizar', [ContratoDocumentoController::class, 'preview'])->name('documentos.preview');
+        Route::post('/{contrato}/documentos', [ContratoDocumentoController::class, 'generate'])->name('documentos.generate');
+        Route::post('/{contrato}/documentos/seguimiento', [ContratoDocumentoController::class, 'track'])->name('documentos.track');
+        Route::post('/{contrato}/documentos/firma', [ContratoDocumentoController::class, 'signed'])->name('documentos.signed');
+        Route::post('/{contrato}/documentos/devolver', [ContratoDocumentoController::class, 'returnForCorrection'])->name('documentos.return');
+        Route::get('/{contrato}/documentos/{documento}', [ContratoDocumentoController::class, 'document'])->name('documentos.view');
+        Route::get('/{contrato}/documentos/adjuntos/{adjunto}', [ContratoDocumentoController::class, 'attachment'])->name('documentos.attachment');
         Route::get('/', [ContratoRespaldoController::class, 'index'])->name('index');
         Route::post('/', [ContratoRespaldoController::class, 'store'])->name('store');
         Route::get('/{contrato}', [ContratoRespaldoController::class, 'show'])->name('show');

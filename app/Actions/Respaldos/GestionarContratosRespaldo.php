@@ -5,6 +5,7 @@ namespace App\Actions\Respaldos;
 use App\Actions\Tramites\GenerarCodigoTramite;
 use App\Actions\Tramites\TransicionarTramite;
 use App\Models\ContratoRespaldo;
+use App\Models\DocumentoGenerado;
 use App\Models\EstadoTramite;
 use App\Models\Persona;
 use App\Models\Profesion;
@@ -177,6 +178,10 @@ class GestionarContratosRespaldo
             }
             $this->operacion->ejecutar($contrato->id, $accion, $actor->id,
                 fn () => $this->transicionar->execute($contrato->tramite, $accion, $actor, $motivo));
+            if ($accion === 'DEVOLVER_DOCUMENTO') {
+                DocumentoGenerado::query()->where('tramite_id', $contrato->tramite_id)
+                    ->where('status', 'VIGENTE')->update(['status' => 'REEMPLAZADO']);
+            }
         });
     }
 
@@ -200,6 +205,8 @@ class GestionarContratosRespaldo
             $this->operacion->ejecutar($contrato->id, 'CANCELAR', $actor->id,
                 fn () => $this->transicionar->execute($contrato->tramite, 'CANCELAR', $actor, $motivo,
                     ['liberar_asignacion' => $liberarAsignacion]));
+            DocumentoGenerado::query()->where('tramite_id', $contrato->tramite_id)
+                ->where('status', 'VIGENTE')->update(['status' => 'ANULADO']);
             $this->liberarReservaPersona($contrato, $actor, $motivo);
             $activa = DB::table('reservas_contrato_respaldo_activas')->where('respaldo_id', $respaldo->id)->first();
             ReservaContratoRespaldo::query()->whereKey($activa->reserva_id)->update([

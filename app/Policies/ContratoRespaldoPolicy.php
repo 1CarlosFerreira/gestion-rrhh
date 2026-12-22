@@ -53,6 +53,29 @@ class ContratoRespaldoPolicy
     public function cancel(User $actor, ContratoRespaldo $contrato): bool
     {
         return $this->reviewAny($actor) && $actor->can('contratos_respaldo.cancelar')
-            && $contrato->tramite->estadoTramite?->codigo !== 'CANCELADA';
+            && $contrato->tramite->estadoTramite?->codigo !== 'CANCELADA'
+            && ! $contrato->firmaRegistrada()->exists();
+    }
+
+    public function document(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $this->reviewAny($actor) && $actor->can('contratos_respaldo.documentar')
+            && $contrato->tramite->estadoTramite?->codigo === 'APROBADA_PARA_DOCUMENTO'
+            && ! $contrato->firmaRegistrada()->exists();
+    }
+
+    public function trackDocument(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $this->document($actor, $contrato) && $actor->can('contratos_respaldo.seguimiento_documental');
+    }
+
+    public function registerSignature(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $this->document($actor, $contrato) && $actor->can('contratos_respaldo.registrar_firma');
+    }
+
+    public function viewDocument(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $this->reviewAny($actor);
     }
 }

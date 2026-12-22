@@ -82,6 +82,52 @@
                 <button class="rounded bg-red-700 px-3 py-2 text-white" onclick="return confirm('¿Confirma la cancelación con el efecto de asignación seleccionado?')">Confirmar cancelación</button>
             </form>
         @endcan
+        @can('viewDocument', $contrato)
+            <section class="space-y-3 rounded bg-white p-5 shadow">
+                <h3 class="font-semibold">Memorándum y seguimiento documental</h3>
+                <p class="text-sm text-amber-800">La plantilla de pruebas está marcada NO OFICIAL. El PDF firmado registrado no formaliza la contratación ni consume el respaldo.</p>
+                @foreach($contrato->tramite->documentosGenerados as $documento)
+                    <p class="border-t pt-2">Versión {{ $documento->version }} · {{ $documento->status }} · {{ $documento->plantilla->nombre }} · {{ $documento->generated_at->format('d-m-Y H:i') }}
+                        <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.view', [$contrato, $documento]) }}">Ver PDF</a>
+                    </p>
+                @endforeach
+                @if($contrato->firmaRegistrada)
+                    <p><strong>Firma declarada:</strong> {{ $contrato->firmaRegistrada->autoridad_declarada }} · {{ $contrato->firmaRegistrada->fecha_firma_declarada->format('d-m-Y') }} · <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $contrato->firmaRegistrada->adjunto]) }}">PDF registrado</a></p>
+                    <p class="font-semibold">Formalización y consumo pendientes de definición institucional.</p>
+                @endif
+                @foreach($contrato->tramite->historial->where('action_code', 'REGISTRAR_ENVIO_DOCDIGITAL') as $evento)
+                    <p>Seguimiento manual: {{ $evento->metadata['referencia'] ?? '' }} · {{ $evento->occurred_at?->format('d-m-Y H:i') }}
+                        @if(isset($evento->metadata['adjunto_id']))<a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $evento->metadata['adjunto_id']]) }}">Archivo</a>@endif
+                    </p>
+                @endforeach
+                @can('document', $contrato)
+                    <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.preview', $contrato) }}" target="_blank" rel="noopener">Previsualizar memorándum</a>
+                    <form method="POST" action="{{ route('contratos-respaldo.documentos.generate', $contrato) }}" class="space-y-2">@csrf
+                        <label class="block">Motivo de nueva versión <input class="w-full rounded border" name="observacion" maxlength="2000"></label>
+                        <button class="rounded bg-blue-700 px-3 py-2 text-white">Generar versión PDF</button>
+                    </form>
+                    @if($contrato->tramite->documentosGenerados->contains('status', 'VIGENTE'))
+                        <form method="POST" enctype="multipart/form-data" action="{{ route('contratos-respaldo.documentos.track', $contrato) }}" class="space-y-2 border-t pt-3">@csrf
+                            <h4 class="font-semibold">Seguimiento manual DocDigital</h4>
+                            <label class="block">Referencia externa <input class="w-full rounded border" name="referencia" maxlength="255" required></label>
+                            <label class="block">Archivo PDF de seguimiento <input type="file" name="archivo" accept="application/pdf" required></label>
+                            <button class="rounded bg-gray-700 px-3 py-2 text-white">Registrar seguimiento</button>
+                        </form>
+                        <form method="POST" enctype="multipart/form-data" action="{{ route('contratos-respaldo.documentos.signed', $contrato) }}" class="space-y-2 border-t pt-3">@csrf
+                            <h4 class="font-semibold">Registrar firma declarada</h4>
+                            <label class="block">Autoridad firmante declarada <input class="w-full rounded border" name="autoridad_declarada" maxlength="255" required></label>
+                            <label class="block">Fecha de firma declarada <input class="rounded border" type="date" name="fecha_firma_declarada" required></label>
+                            <label class="block">PDF firmado <input type="file" name="archivo" accept="application/pdf" required></label>
+                            <button class="rounded bg-gray-700 px-3 py-2 text-white">Registrar PDF firmado</button>
+                        </form>
+                    @endif
+                    <form method="POST" action="{{ route('contratos-respaldo.documentos.return', $contrato) }}" class="space-y-2 border-t pt-3">@csrf
+                        <label class="block">Motivo de devolución o corrección contractual <textarea class="w-full rounded border" name="motivo" required></textarea></label>
+                        <button class="rounded bg-amber-600 px-3 py-2 text-white">Devolver para revisión contractual</button>
+                    </form>
+                @endcan
+            </section>
+        @endcan
         <section class="rounded bg-white p-5 shadow"><h3 class="font-semibold">Historial</h3>@foreach($contrato->tramite->historial as $evento)<div class="border-t py-2"><p>{{ $evento->occurred_at?->format('d-m-Y H:i') }} · {{ $evento->usuario?->name ?? 'Usuario no disponible' }} · {{ $evento->action_code }} · {{ $evento->estadoDestino?->nombre ?? 'Estado no disponible' }}</p>@if(filled($evento->observation))<p class="whitespace-pre-wrap">{{ $evento->observation }}</p>@endif</div>@endforeach</section>
     </div>
 </x-app-layout>

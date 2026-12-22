@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             ClasificacionesAreaOficialesSeeder::class,
             TiposDocumentoSeeder::class,
             DocumentoPlantillaReemplazoV2Seeder::class,
+            DocumentoPlantillaContratoPruebaSeeder::class,
             AdminUserSeeder::class,
         ]);
     }

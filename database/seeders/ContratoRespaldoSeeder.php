@@ -30,6 +30,7 @@ class ContratoRespaldoSeeder extends Seeder
             ['DEVUELTA_PARA_CORRECCION', 'CANCELAR', 'CANCELADA', 'contratos_respaldo.cancelar', true],
             ['ENVIADA_GP', 'CANCELAR', 'CANCELADA', 'contratos_respaldo.cancelar', true],
             ['APROBADA_PARA_DOCUMENTO', 'CANCELAR', 'CANCELADA', 'contratos_respaldo.cancelar', true],
+            ['APROBADA_PARA_DOCUMENTO', 'DEVOLVER_DOCUMENTO', 'DEVUELTA_PARA_CORRECCION', 'contratos_respaldo.documentar', true],
         ] as [$origen, $accion, $destino, $permiso, $observacion]) {
             TransicionEstado::query()->updateOrCreate(
                 ['tipo_tramite_id' => $tipo->id, 'estado_origen_id' => $estados[$origen]->id, 'codigo_accion' => $accion],

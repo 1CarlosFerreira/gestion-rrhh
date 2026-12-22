@@ -32,6 +32,8 @@ class ContratoRespaldoTransitionGuard implements TramiteTransitionGuard
             Gate::forUser($actor)->authorize('decide', $contrato);
         } elseif ($accion === 'CANCELAR') {
             Gate::forUser($actor)->authorize('cancel', $contrato);
+        } elseif ($accion === 'DEVOLVER_DOCUMENTO') {
+            Gate::forUser($actor)->authorize('document', $contrato);
         } else {
             throw new AuthorizationException('Acción contractual no permitida.');
         }

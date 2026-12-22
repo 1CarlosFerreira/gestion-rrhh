@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ContratoRespaldo extends Model
 {
@@ -60,6 +61,11 @@ class ContratoRespaldo extends Model
     public function reservasPersona(): HasMany
     {
         return $this->hasMany(ReservaContratoPersona::class, 'contrato_id');
+    }
+
+    public function firmaRegistrada(): HasOne
+    {
+        return $this->hasOne(ContratoFirmaRegistrada::class, 'contrato_id');
     }
 
     protected function casts(): array
