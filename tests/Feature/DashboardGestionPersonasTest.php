@@ -45,7 +45,7 @@ class DashboardGestionPersonasTest extends TestCase
 
     public function test_global_management_dashboard_shows_real_indicators_and_only_five_oldest_actionable_replacements(): void
     {
-        $this->user->givePermissionTo(['reemplazos.revisar', 'reemplazos.generar_documento', 'tramites.ver_todos']);
+        $this->user->givePermissionTo(['reemplazos.revisar', 'reemplazos.generar_documento', 'tramites.ver_todos', 'reemplazos.alcance_global']);
         $estados = ['ENVIADA_GESTION_PERSONAS', 'EN_REVISION', 'LISTA_GENERAR_DOCUMENTO', 'ENVIADA_GESTION_PERSONAS', 'EN_REVISION', 'LISTA_GENERAR_DOCUMENTO'];
         $accionables = collect($estados)->map(fn (string $estado, int $indice) => $this->tramite($estado, $this->unidad, now()->subDays(10 - $indice)));
         $formalizado = $this->tramite('FORMALIZADA', $this->unidad, now()->subDays(20), now()->subDay());
@@ -53,30 +53,12 @@ class DashboardGestionPersonasTest extends TestCase
 
         $response = $this->actingAs($this->user)->get(route('dashboard'))->assertOk();
 
-        $response
-            ->assertSee('Hola, Gestora Personas')
-            ->assertSee('Revisa y gestiona los trámites que requieren atención de Gestión de Personas.')
-            ->assertSee('Pendientes de revisión')
-            ->assertSee('En revisión')
-            ->assertSee('Listos para generar documento')
-            ->assertSee('Requieren tu atención')
-            ->assertSee('Revisar')
-            ->assertSee('Continuar revisión')
-            ->assertSee('Generar documento')
-            ->assertSee('Ver todos los reemplazos')
-            ->assertSeeInOrder($accionables->take(5)->pluck('codigo')->all())
-            ->assertDontSee($accionables->last()->codigo)
-            ->assertDontSee($formalizado->codigo)
-            ->assertDontSee($documentoGenerado->codigo)
-            ->assertViewHas('panelGestionPersonas', fn (array $panel): bool => $panel['reemplazos']['indicadores']->all() === [
-                'pendientes' => 2,
-                'en_revision' => 2,
-                'para_documento' => 2,
-            ] && $panel['reemplazos']['requieren_atencion']->count() === 5);
-
-        foreach (['ENVIADA_GESTION_PERSONAS', 'EN_REVISION', 'LISTA_GENERAR_DOCUMENTO'] as $estado) {
-            $response->assertSee(route('gestion-personas.reemplazos.index', ['pestana' => 'activos', 'estado' => $estado]));
-        }
+        $response->assertSee('Hola, Gestora Personas')->assertSee('Requieren mi atención')
+            ->assertViewHas('totalTareas', 6)->assertViewHas('totalSeguimiento', 2)
+            ->assertViewHas('tareas', fn ($filas) => $filas->count() === 5)
+            ->assertSee($formalizado->codigo)->assertSee($documentoGenerado->codigo);
+        $this->actingAs($this->user)->get(route('trabajo.tareas'))->assertOk()
+            ->assertViewHas('registros', fn ($registros) => $registros->total() === 6);
     }
 
     public function test_management_dashboard_respects_operational_unit_scope(): void
@@ -97,8 +79,7 @@ class DashboardGestionPersonasTest extends TestCase
             ->assertOk()
             ->assertSee($visible->codigo)
             ->assertDontSee($fueraDeAlcance->codigo)
-            ->assertViewHas('panelGestionPersonas', fn (array $panel): bool => $panel['reemplazos']['indicadores']['pendientes'] === 1
-                && $panel['reemplazos']['requieren_atencion']->pluck('id')->all() === [$visible->id]);
+            ->assertViewHas('totalTareas', 1);
     }
 
     private function tramite(string $estado, UnidadOrganizacional $unidad, \DateTimeInterface $submittedAt, ?\DateTimeInterface $finalizedAt = null): Tramite

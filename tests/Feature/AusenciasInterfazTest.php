@@ -774,8 +774,8 @@ class AusenciasInterfazTest extends TestCase
         $tramite = $this->crearAusenciaConMotivo(['justificacion' => 'Antecedente reservado ficticio']);
         $this->actingAs($this->solicitante)->get(route('ausencias.index', ['bandeja' => 'por_completar']))->assertSee($tramite->codigo);
         $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $tramite))->assertRedirect();
-        $this->actingAs($jefe)->get(route('dashboard'))->assertSee('Autorizar ausencias')
-            ->assertViewHas('panelAusencias', fn ($panel) => $panel['atencion'] === 1);
+        $this->actingAs($jefe)->get(route('dashboard'))->assertSee('Autorizar ausencia')
+            ->assertViewHas('totalTareas', 1)->assertSee(route('ausencias.decision', $tramite));
         $this->actingAs($jefe)->get(route('ausencias.index', ['bandeja' => 'por_decidir', 'buscar' => $tramite->codigo]))
             ->assertSee($tramite->codigo)->assertDontSee('Antecedente reservado ficticio')->assertViewHas('tramites', fn ($items) => $items->total() === 1);
         $this->actingAs($jefe)->get(route('ausencias.index', ['bandeja' => 'por_decidir', 'unidad' => $this->externa->id]))
@@ -806,11 +806,9 @@ class AusenciasInterfazTest extends TestCase
         ])->assertRedirect();
 
         $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()
-            ->assertViewHas('panelAusencias', fn ($panel) => $panel['atencion'] === 1 && $panel['en_tramite'] === 0
-                && $panel['tareas']->first()['cantidad'] === 1)
-            ->assertSee('Corregir solicitudes')
-            ->assertSee(route('ausencias.index', ['bandeja' => 'por_completar', 'estado' => 'DEVUELTA_PARA_CORRECCION']))
-            ->assertDontSee($borrador->codigo);
+            ->assertViewHas('totalTareas', 1)->assertViewHas('totalSeguimiento', 1)
+            ->assertSee('Corregir ausencia')->assertSee(route('ausencias.edit', $devuelta));
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas'))->assertOk()->assertDontSee($borrador->codigo)->assertSee($devuelta->codigo);
         $this->actingAs($this->solicitante)->get(route('ausencias.index', [
             'bandeja' => 'por_completar', 'estado' => 'DEVUELTA_PARA_CORRECCION',
         ]))->assertViewHas('tramites', fn ($items) => $items->total() === 1);
@@ -823,7 +821,7 @@ class AusenciasInterfazTest extends TestCase
         $operador->assignRole(['Solicitante', 'Gestión de Personas']);
         $this->acceso($operador, $this->informatica);
         $this->actingAs($operador)->get(route('dashboard'))->assertOk()
-            ->assertSee('No tienes tareas pendientes de Ausencias.');
+            ->assertSee('No tienes tareas pendientes.');
 
         $ordinaria = $this->crearAusenciaConMotivo();
         $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $ordinaria))->assertRedirect();
@@ -833,16 +831,15 @@ class AusenciasInterfazTest extends TestCase
         $this->actingAs($this->solicitante)->post(route('ausencias.enviar', $previa))->assertRedirect();
 
         $this->actingAs($operador)->get(route('dashboard'))->assertOk()
-            ->assertViewHas('panelAusencias', fn ($panel) => $panel['atencion'] === 2
-                && $panel['tareas']->pluck('cantidad')->all() === [0, 1, 1])
-            ->assertSee('Autorizar ausencias')->assertSee('Validar ausencias')
-            ->assertSee(route('ausencias.index', ['bandeja' => 'por_decidir']), false)
-            ->assertSee(route('ausencias.index', ['bandeja' => 'por_validar']), false);
+            ->assertViewHas('totalTareas', 2)
+            ->assertSee('Autorizar ausencia')->assertSee('Validar ausencia')
+            ->assertSee(route('ausencias.decision', $ordinaria), false)
+            ->assertSee(route('ausencias.decision', $previa), false);
 
         $admin = User::factory()->create(['active' => true]);
         $admin->assignRole('Administrador');
         $this->actingAs($admin)->get(route('dashboard'))->assertOk()
-            ->assertDontSee('Panel operativo de Ausencias')->assertDontSee('Mis tareas pendientes');
+            ->assertDontSee($ordinaria->codigo)->assertDontSee($previa->codigo)->assertViewHas('totalTareas', 0);
     }
 
     public function test_historial_no_se_concede_a_administrador_ni_a_gp_sobre_ausencia_propia(): void

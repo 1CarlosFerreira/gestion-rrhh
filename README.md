@@ -447,10 +447,10 @@ pendientes. Catálogo, permisos, instalación y pruebas se describen en
 
 ## 11. Pantallas principales
 
-UI-01, aceptada funcionalmente el 22-12-2026, incorpora en DEV una barra lateral única, colapsable en escritorio y adaptable a móvil, con identidad institucional, sección activa y destinos filtrados por permisos efectivos. La verificación posterior alineó el destino de Dotación con su Policy de alcance por unidad y comprobó por HTTP los enlaces de perfiles simples y de roles múltiples. «Tareas pendientes» y «Solicitudes y seguimiento» llevan por ahora a secciones del Dashboard existente; su centro de trabajo integrado corresponde a UI-02. Reemplazos V2/V3 conserva sus rutas durante la transición. UI-01 no altera reglas de negocio ni habilita la incorporación bloqueada por DF060.
+UI-01, aceptada funcionalmente el 22-12-2026, incorpora en DEV una barra lateral única, colapsable en escritorio y adaptable a móvil, con identidad institucional, sección activa y destinos filtrados por permisos efectivos. La verificación posterior alineó el destino de Dotación con su Policy de alcance por unidad y comprobó por HTTP los enlaces de perfiles simples y de roles múltiples. UI-02, aceptada funcionalmente con 9/9 criterios conformes, incorpora un Dashboard integrado con dos indicadores, hasta cinco registros por sección y bandejas de tareas y seguimiento filtrables y paginadas. La evaluación de rendimiento con volúmenes mayores de Ausencias permanece pendiente. Reemplazos V2/V3 conserva sus rutas durante la transición. DF060 continúa pendiente.
 
 - **Login y perfil:** acceso por correo/RUT, recuperación y actualización de credenciales.
-- **Dashboard:** resumen administrativo, panel de Gestión de Personas o “Mis trámites”, según permisos, más panel operativo de Ausencias para capacidades efectivas. Su rediseño global permanece diferido.
+- **Dashboard y centro de trabajo:** resumen integrado de tareas autorizadas y seguimiento, accesos rápidos, bandejas filtrables y paginadas según permisos y alcance funcional por proceso.
 - **Mis trámites:** trámites abiertos de las unidades autorizadas y solicitudes que requieren atención.
 - **Reemplazos:** creación, edición, detalle, adjuntos y reenvío de solicitudes devueltas.
 - **Ausencias:** borradores, correcciones, envío, revisión de jefatura y Gestión de Personas, historial y resumen jerárquico limitado por permisos.

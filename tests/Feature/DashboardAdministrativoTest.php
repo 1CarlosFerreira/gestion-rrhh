@@ -18,11 +18,7 @@ class DashboardAdministrativoTest extends TestCase
         $this->actingAs($administrador)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSeeInOrder([
-                'Panel general de administración y configuración del sistema.',
-                'Resumen',
-                'Administración rápida',
-            ])
+            ->assertSeeInOrder(['Centro de trabajo', 'Requieren mi atención', 'En seguimiento', 'Tareas pendientes', 'Seguimiento reciente'])
             ->assertDontSee('Mis trámites en curso')
             ->assertDontSee('Situaciones objetivas que conviene revisar.');
     }

@@ -213,13 +213,13 @@ class AusenciasFundamentosTest extends TestCase
         $this->actingAs($administrador)->get(route('dashboard'))->assertOk()->assertDontSee($tramite->codigo);
         $this->actingAs($administrador)->get(route('ausencias.index'))->assertForbidden();
         $this->actingAs($administrador)->get(route('ausencias.resumen', $tramite))->assertForbidden();
-        $this->actingAs($administrador)->get(route('dashboard'))->assertViewHas('resumenMisTramites', fn ($resumen) => $resumen['abiertos'] === 0 && $resumen['requieren_atencion'] === 0);
+        $this->actingAs($administrador)->get(route('dashboard'))->assertViewHas('totalSeguimiento', 0)->assertViewHas('totalTareas', 0);
         $this->actingAs($administrador)->get(route('admin.tramites.index'))->assertOk()->assertDontSee($tramite->codigo)
             ->assertViewHas('tramites', fn ($tramites) => $tramites->total() === 0);
         $this->actingAs($administrador)->get(route('reemplazos.show', $tramite))->assertNotFound();
-        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertSee('Ausencias · trabajo diario')
-            ->assertSee('No tienes tareas pendientes de Ausencias.')->assertDontSee($tramite->codigo)
-            ->assertViewHas('resumenMisTramites', fn ($resumen) => $resumen['abiertos'] === 0 && $resumen['requieren_atencion'] === 0);
+        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()
+            ->assertSee('No tienes tareas pendientes.')->assertSee($tramite->codigo)
+            ->assertViewHas('totalSeguimiento', 1)->assertViewHas('totalTareas', 0);
         $this->assertTrue(Gate::forUser($this->solicitante)->allows('view', $tramite));
     }
 
@@ -248,7 +248,7 @@ class AusenciasFundamentosTest extends TestCase
         $this->actingAs($fueraDeAlcance)->get(route('reemplazos.adjuntos.download', [$ausencia, $adjunto]))->assertForbidden();
         $this->actingAs($fueraDeAlcance)->get(route('reemplazos.show', $ausencia))->assertNotFound();
         $this->actingAs($fueraDeAlcance)->get(route('dashboard'))->assertOk()->assertDontSee($ausencia->codigo)
-            ->assertViewHas('resumenMisTramites', fn ($resumen) => $resumen['abiertos'] === 0);
+            ->assertViewHas('totalSeguimiento', 0)->assertViewHas('totalTareas', 0);
     }
 
     public function test_exclusion_de_ausencia_conserva_descarga_y_consulta_de_tramite_historico(): void

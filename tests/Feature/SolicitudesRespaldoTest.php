@@ -60,8 +60,10 @@ class SolicitudesRespaldoTest extends TestCase
         }
         $accion->transitar($solicitud, $this->solicitante, 'ENVIAR');
         $this->assertSame('ENVIADA_GESTION_PERSONAS', $solicitud->tramite->fresh()->estadoTramite->codigo);
+        $this->actingAs($this->gp)->get(route('trabajo.tareas', ['proceso' => 'SOLICITUD_RESPALDO']))->assertOk()->assertSee($solicitud->tramite->codigo);
         $accion->transitar($solicitud, $this->gp, 'DEVOLVER', 'Aclarar necesidad ficticia');
         $this->assertSame('DEVUELTA_PARA_CORRECCION', $solicitud->tramite->fresh()->estadoTramite->codigo);
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas', ['proceso' => 'SOLICITUD_RESPALDO']))->assertOk()->assertSee($solicitud->tramite->codigo)->assertSee(route('solicitudes-respaldo.edit', $solicitud));
         $accion->actualizar($solicitud, $this->solicitante, [...$this->datos(), 'justificacion' => 'Justificación corregida']);
         $accion->transitar($solicitud, $this->solicitante, 'REENVIAR');
         $accion->transitar($solicitud, $this->gp, 'RECHAZAR', 'Necesidad no acreditada');
@@ -151,12 +153,13 @@ class SolicitudesRespaldoTest extends TestCase
             $this->actingAs($usuario)->get(route('admin.tramites.index', ['buscar' => $codigo, 'tipo' => $tipo, 'estado' => $estado]))
                 ->assertOk()->assertViewHas('tramites', fn ($tramites) => $tramites->total() === 0)
                 ->assertDontSee('Solicitud de Respaldo');
-            $this->actingAs($usuario)->get(route('dashboard'))->assertOk()->assertDontSee($codigo);
+            $dashboard = $this->actingAs($usuario)->get(route('dashboard'))->assertOk();
+            $usuario->is($admin) ? $dashboard->assertDontSee($codigo) : $dashboard->assertSee($codigo);
             $this->assertFalse($usuario->can('view', $solicitud->tramite));
             $this->actingAs($usuario)->get(route('reemplazos.show', $solicitud->tramite))->assertNotFound();
         }
 
-        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertDontSee($codigo);
+        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertSee($codigo);
         $this->actingAs($this->solicitante)->get(route('solicitudes-respaldo.show', $solicitud))->assertOk()->assertSee($codigo);
         $this->actingAs($this->gp)->get(route('solicitudes-respaldo.show', $solicitud))->assertOk()->assertSee($codigo);
     }

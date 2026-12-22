@@ -7,8 +7,8 @@
     $grupos = [
         'INICIO' => [['Dashboard', route('dashboard'), 'panel', request()->routeIs('dashboard')]],
         'MI TRABAJO' => array_values(array_filter([
-            $puedeTrabajo ? ['Tareas pendientes', route('dashboard').'#tareas-pendientes', 'lista', false] : null,
-            $puedeTrabajo ? ['Solicitudes y seguimiento', route('dashboard').'#solicitudes-seguimiento', 'lista', false] : null,
+            $puedeTrabajo ? ['Tareas pendientes', route('trabajo.tareas'), 'lista', request()->routeIs('trabajo.tareas')] : null,
+            $puedeTrabajo ? ['Solicitudes y seguimiento', route('trabajo.seguimiento'), 'lista', request()->routeIs('trabajo.seguimiento')] : null,
         ])),
         'GESTIÓN RRHH' => array_values(array_filter([
             $puedeAusencias ? ['Ausencias', route('ausencias.index'), 'calendario', request()->routeIs('ausencias.*')] : null,

@@ -49,17 +49,17 @@ class DashboardJefaturaTest extends TestCase
         $response = $this->actingAs($this->jefatura)->get(route('dashboard'));
 
         $response->assertOk()
-            ->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
-            ->assertSee('Solicitudes de mis unidades')
+            ->assertSee('Centro de trabajo')
+            ->assertSee('Solicitudes y seguimiento')
             ->assertSee('INICIO')
             ->assertSee('Dotación')
             ->assertSee('ADMINISTRACIÓN')
             ->assertSee('Estructura organizacional')
             ->assertSee('Organigrama')
             ->assertSee('MI TRABAJO')
-            ->assertSee('Solicitudes de mis unidades')
+            ->assertSee('En seguimiento')
             ->assertDontSee('Nueva solicitud de reemplazo')
-            ->assertDontSee('+ Nueva solicitud')
+            ->assertDontSee('Nuevo reemplazo')
             ->assertDontSee('Usuarios')
             ->assertDontSee('Roles y permisos')
             ->assertDontSee('Responsables')
@@ -103,8 +103,7 @@ class DashboardJefaturaTest extends TestCase
         $this->actingAs($this->jefatura)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
-            ->assertDontSee('Consulta la dotación y estructura organizacional de las unidades dentro de tu ámbito de operación.')
+            ->assertSee('Centro de trabajo')
             ->assertSee('GESTIÓN RRHH')
             ->assertSee('Nueva solicitud de reemplazo');
     }
@@ -127,10 +126,10 @@ class DashboardJefaturaTest extends TestCase
         $this->actingAs($solicitante)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
+            ->assertSee('Centro de trabajo')
             ->assertSee('GESTIÓN RRHH')
             ->assertSee('Nueva solicitud de reemplazo')
-            ->assertDontSee('Consulta la dotación y estructura organizacional de las unidades dentro de tu ámbito de operación.');
+            ->assertSee('En seguimiento');
     }
 
     public function test_solicitante_can_continue_jefatura_historical_draft_but_jefatura_cannot_edit(): void

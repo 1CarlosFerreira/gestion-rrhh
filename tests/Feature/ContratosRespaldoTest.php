@@ -106,12 +106,18 @@ class ContratosRespaldoTest extends TestCase
             $this->assertSame('BORRADOR', $contrato->tramite->fresh()->estadoTramite->codigo);
         }
         $accion->transitar($contrato, $this->solicitante, 'ENVIAR');
+        $this->actingAs($this->gp)->get(route('trabajo.tareas', ['proceso' => 'CONTRATO_RESPALDO']))->assertOk()->assertSee($contrato->tramite->codigo)->assertSee('Revisar contrato');
         $accion->transitar($contrato, $this->gp, 'DEVOLVER', 'Aclarar cargo');
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas', ['proceso' => 'CONTRATO_RESPALDO']))->assertOk()->assertSee($contrato->tramite->codigo)->assertSee('Corregir contrato');
         $this->assertDatabaseHas('reservas_contrato_persona_activas', ['contrato_id' => $contrato->id]);
         $accion->guardar($contrato, $this->solicitante, [...$datos, 'cargo' => 'Cargo corregido']);
         $accion->transitar($contrato, $this->solicitante, 'REENVIAR');
         $accion->transitar($contrato, $this->gp, 'APROBAR', null, 12);
         $this->assertSame('APROBADA_PARA_DOCUMENTO', $contrato->tramite->fresh()->estadoTramite->codigo);
+        $this->actingAs($this->gp)->get(route('trabajo.tareas', ['proceso' => 'CONTRATO_RESPALDO']))->assertOk()->assertSee($contrato->tramite->codigo)->assertSee('Gestionar documento');
+        $admin = User::factory()->create(['active' => true]);
+        $admin->assignRole('Administrador');
+        $this->actingAs($admin)->get(route('trabajo.seguimiento', ['proceso' => 'CONTRATO_RESPALDO']))->assertOk()->assertDontSee($contrato->tramite->codigo);
         $this->assertSame(12, $contrato->fresh()->grado_eus);
         $this->assertDatabaseHas('reservas_contrato_respaldo_activas', ['respaldo_id' => $contrato->respaldo_id]);
         $this->assertDatabaseHas('reservas_contrato_persona_activas', ['contrato_id' => $contrato->id]);

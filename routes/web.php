@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserUnidadAccesoController;
 use App\Http\Controllers\AnulacionTransitoriaController;
 use App\Http\Controllers\AusenciaController;
+use App\Http\Controllers\CentroTrabajoController;
 use App\Http\Controllers\ContratoDocumentoController;
 use App\Http\Controllers\ContratoRespaldoController;
 use App\Http\Controllers\DashboardController;
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/trabajo/tareas', [CentroTrabajoController::class, 'tareas'])->middleware(['auth', 'verified'])->name('trabajo.tareas');
+Route::get('/trabajo/seguimiento', [CentroTrabajoController::class, 'seguimiento'])->middleware(['auth', 'verified'])->name('trabajo.seguimiento');
 
 Route::middleware('auth')->group(function (): void {
     Route::prefix('contratos-respaldo')->name('contratos-respaldo.')->group(function (): void {

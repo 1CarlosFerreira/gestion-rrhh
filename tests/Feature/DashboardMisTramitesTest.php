@@ -60,13 +60,11 @@ class DashboardMisTramitesTest extends TestCase
 
         $response = $this->actingAs($this->user)->get(route('dashboard'))->assertOk();
 
-        $expected = collect([$ajeno])->concat($ownOpen->reverse()->take(4))->pluck('codigo')->all();
+        $expected = collect([$ajeno, $formalizada])->concat($ownOpen->reverse()->take(3))->pluck('codigo')->all();
         $response->assertSeeInOrder($expected);
-        $response->assertSee('Solicitudes de mis unidades')
-            ->assertSee('Creado por')
-            ->assertSee($other->name)
-            ->assertDontSee($ownOpen->take(2)->pluck('codigo')->all())
-            ->assertDontSee($formalizada->codigo)
+        $response->assertSee('Seguimiento reciente')
+            ->assertViewHas('totalSeguimiento', 8)
+            ->assertDontSee($ownOpen->take(3)->pluck('codigo')->all())
             ->assertDontSee($fueraDeAmbito->codigo);
     }
 
@@ -79,20 +77,15 @@ class DashboardMisTramitesTest extends TestCase
         $documento = $this->tramite('DOCUMENTO_GENERADO', $this->user, now());
 
         $response = $this->actingAs($this->user)->get(route('dashboard'))->assertOk();
-        foreach ([$borrador, $devuelta] as $tramite) {
-            $response->assertSee(route('reemplazos.edit', $tramite));
-        }
+        $response->assertSee(route('reemplazos.edit', $devuelta));
+        $response->assertDontSee(route('reemplazos.edit', $borrador));
         foreach ([$enviada, $revision, $documento] as $tramite) {
             $response->assertSee(route('reemplazos.show', $tramite));
         }
-        $response->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
-            ->assertSee('+ Nueva solicitud')
-            ->assertSee('Requieren atención')
-            ->assertSee('En tramitación')
-            ->assertSee('Abiertos')
+        $response->assertSee('Nuevo reemplazo')
             ->assertSee('Requieren mi atención')
-            ->assertSee('Continuar')
-            ->assertSee('Ver')
+            ->assertViewHas('totalTareas', 1)
+            ->assertViewHas('totalSeguimiento', 4)
             ->assertDontSee('se encuentra en construcción');
     }
 
