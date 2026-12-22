@@ -51,13 +51,12 @@ class DashboardJefaturaTest extends TestCase
         $response->assertOk()
             ->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
             ->assertSee('Solicitudes de mis unidades')
-            ->assertSee('Inicio')
+            ->assertSee('INICIO')
             ->assertSee('Dotación')
-            ->assertSee('Organización')
+            ->assertSee('ADMINISTRACIÓN')
             ->assertSee('Estructura organizacional')
             ->assertSee('Organigrama')
-            ->assertDontSee('Administración<span', false)
-            ->assertSee('Trámites')
+            ->assertSee('MI TRABAJO')
             ->assertSee('Solicitudes de mis unidades')
             ->assertDontSee('Nueva solicitud de reemplazo')
             ->assertDontSee('+ Nueva solicitud')
@@ -106,7 +105,7 @@ class DashboardJefaturaTest extends TestCase
             ->assertOk()
             ->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
             ->assertDontSee('Consulta la dotación y estructura organizacional de las unidades dentro de tu ámbito de operación.')
-            ->assertSee('Trámites')
+            ->assertSee('GESTIÓN RRHH')
             ->assertSee('Nueva solicitud de reemplazo');
     }
 
@@ -129,7 +128,7 @@ class DashboardJefaturaTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Gestiona y realiza seguimiento a tus solicitudes.')
-            ->assertSee('Trámites')
+            ->assertSee('GESTIÓN RRHH')
             ->assertSee('Nueva solicitud de reemplazo')
             ->assertDontSee('Consulta la dotación y estructura organizacional de las unidades dentro de tu ámbito de operación.');
     }

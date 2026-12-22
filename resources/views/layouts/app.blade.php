@@ -16,9 +16,9 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        <div class="min-h-screen bg-brand-surface">
+        <div x-data="{ sidebarOpen: localStorage.getItem('nexo-sidebar-open') !== '0', mobileOpen: false }" @keydown.escape.window="mobileOpen = false" class="min-h-screen bg-brand-surface">
             @include('layouts.navigation')
-
+            <div class="transition-all duration-200" :class="sidebarOpen ? 'lg:pl-64' : 'lg:pl-20'">
             <!-- Page Heading -->
             @isset($header)
                 <header>
@@ -32,6 +32,7 @@
             <main>
                 {{ $slot }}
             </main>
+            </div>
         </div>
     </body>
 </html>

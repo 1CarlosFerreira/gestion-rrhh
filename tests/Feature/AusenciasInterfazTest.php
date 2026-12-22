@@ -53,13 +53,13 @@ class AusenciasInterfazTest extends TestCase
 
     public function test_navegacion_y_rutas_requieren_permiso_funcional(): void
     {
-        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertSee('Gestión de Ausencias')->assertSee('Nueva ausencia');
+        $this->actingAs($this->solicitante)->get(route('dashboard'))->assertOk()->assertSee('Ausencias')->assertSee('Nueva ausencia');
         $this->actingAs($this->solicitante)->get(route('ausencias.index'))->assertOk();
         $this->actingAs($this->solicitante)->get(route('ausencias.create'))->assertOk();
 
         $admin = User::factory()->create(['active' => true]);
         $admin->assignRole('Administrador');
-        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertDontSee('Gestión de Ausencias');
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertDontSee('>Ausencias</span>');
         $this->actingAs($admin)->get(route('ausencias.index'))->assertForbidden();
         $this->actingAs($admin)->get(route('ausencias.create'))->assertForbidden();
         $this->actingAs($admin)->get(route('ausencias.funcionarios', $this->busqueda()))->assertForbidden();

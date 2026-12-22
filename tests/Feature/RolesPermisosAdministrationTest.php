@@ -33,7 +33,7 @@ class RolesPermisosAdministrationTest extends TestCase
         $this->actingAs($actor)
             ->get(route('admin.roles-permisos.create'))
             ->assertOk()
-            ->assertSee('Administración')
+            ->assertSee('ADMINISTRACIÓN')
             ->assertSee('Dotacion')
             ->assertSee('admin.roles_permisos');
 

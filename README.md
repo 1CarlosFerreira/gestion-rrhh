@@ -447,6 +447,8 @@ pendientes. Catálogo, permisos, instalación y pruebas se describen en
 
 ## 11. Pantallas principales
 
+UI-01, aceptada funcionalmente el 22-12-2026, incorpora en DEV una barra lateral única, colapsable en escritorio y adaptable a móvil, con identidad institucional, sección activa y destinos filtrados por permisos efectivos. La verificación posterior alineó el destino de Dotación con su Policy de alcance por unidad y comprobó por HTTP los enlaces de perfiles simples y de roles múltiples. «Tareas pendientes» y «Solicitudes y seguimiento» llevan por ahora a secciones del Dashboard existente; su centro de trabajo integrado corresponde a UI-02. Reemplazos V2/V3 conserva sus rutas durante la transición. UI-01 no altera reglas de negocio ni habilita la incorporación bloqueada por DF060.
+
 - **Login y perfil:** acceso por correo/RUT, recuperación y actualización de credenciales.
 - **Dashboard:** resumen administrativo, panel de Gestión de Personas o “Mis trámites”, según permisos, más panel operativo de Ausencias para capacidades efectivas. Su rediseño global permanece diferido.
 - **Mis trámites:** trámites abiertos de las unidades autorizadas y solicitudes que requieren atención.

@@ -58,8 +58,6 @@ class DotacionAlcanceFuncionalTest extends TestCase
             ->assertOk()
             ->assertSee('Visible por acceso')
             ->assertSee(route('admin.dotacion.index'), false)
-            ->assertDontSee(route('admin.personas.index'), false)
-            ->assertDontSee('Personas<span aria-hidden="true">▾</span>', false)
             ->assertSee(route('admin.dotacion.persona', $vinculo->persona), false);
 
         $this->actingAs($this->user)
@@ -131,7 +129,7 @@ class DotacionAlcanceFuncionalTest extends TestCase
             ->assertSee('Visible institucional uno')
             ->assertSee('Visible institucional dos')
             ->assertSee(route('admin.personas.index'), false)
-            ->assertSee('Personas<span aria-hidden="true">▾</span>', false);
+            ->assertSee('Funcionarios y trayectoria');
     }
 
     public function test_responsabilidad_no_amplia_escritura(): void

@@ -1,4 +1,6 @@
 <x-app-layout>
+    <span id="tareas-pendientes" class="sr-only">Tareas pendientes</span>
+    <span id="solicitudes-seguimiento" class="sr-only">Solicitudes y seguimiento</span>
     @if ($esAdministrador)
         @php
             $gruposAdministracion = [

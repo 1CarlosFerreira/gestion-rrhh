@@ -47,7 +47,7 @@ class AdminTramitesBandejaTest extends TestCase
             ->get(route('admin.tramites.index'))
             ->assertOk()
             ->assertSeeText('Trámites')
-            ->assertSeeText('Todos los trámites');
+            ->assertSeeText('Reemplazos V2/V3');
 
         $sinPermiso = User::factory()->create();
 
@@ -58,7 +58,7 @@ class AdminTramitesBandejaTest extends TestCase
         $this->actingAs($sinPermiso)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertDontSeeText('Todos los trámites');
+            ->assertDontSeeText('Reemplazos V2/V3');
     }
 
     public function test_muestra_globalmente_tramites_de_distintas_unidades(): void
