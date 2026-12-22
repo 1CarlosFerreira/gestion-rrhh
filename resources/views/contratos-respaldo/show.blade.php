@@ -1,11 +1,11 @@
 <x-app-layout>
-    <x-slot name="header"><h2>{{ $contrato->tramite->codigo }} · {{ $contrato->tramite->estadoTramite->nombre }}</h2></x-slot>
-    <div class="mx-auto max-w-5xl space-y-6 p-6">
-        <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.index') }}">Volver a contrataciones</a>
+    <x-slot name="header"><div class="flex flex-wrap items-center gap-3"><h2 class="font-mono text-xl font-semibold text-slate-900">{{ $contrato->tramite->codigo }}</h2><x-status-badge :estado="$contrato->tramite->estadoTramite" /></div></x-slot>
+    <div class="nexo-module mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        <a class="nexo-link" href="{{ route('contratos-respaldo.index') }}">Volver a contrataciones</a>
         @if (session('status')) <p class="rounded bg-green-50 p-3">{{ session('status') }}</p> @endif
         @if ($errors->any()) <p class="rounded bg-red-50 p-3">{{ $errors->first() }}</p> @endif
-        <section class="rounded bg-white p-5 shadow">
-            <h3 class="font-semibold">Antecedentes de la contratación</h3>
+        <section class="nexo-panel grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            <h3 class="font-semibold sm:col-span-2">Antecedentes de la contratación</h3>
             <p><strong>Contrato:</strong> {{ $contrato->tramite->codigo }} · {{ $contrato->tramite->estadoTramite->nombre }}</p>
             <p><strong>Respaldo asociado:</strong> {{ $contrato->respaldo->tramite->codigo }}</p>
             @can('reviewAny', \App\Models\ContratoRespaldo::class)
@@ -24,12 +24,12 @@
             <p><strong>Asignación:</strong> {{ $contrato->asignacion->liberado_at ? 'Liberada' : 'Activa' }} · <strong>Reserva del respaldo:</strong> {{ $contrato->reservasRespaldo->contains(fn ($reserva) => $reserva->liberado_at === null) ? 'Activa' : 'Liberada' }} · <strong>Reserva del candidato:</strong> {{ $contrato->reservasPersona->contains(fn ($reserva) => $reserva->liberado_at === null) ? 'Activa' : 'Sin reserva activa' }}</p>
         </section>
         @can('update', $contrato)
-            <form method="GET" action="{{ route('contratos-respaldo.show', $contrato) }}" class="rounded bg-white p-5 shadow">
+            <form method="GET" action="{{ route('contratos-respaldo.show', $contrato) }}" class="nexo-panel">
                 <label>Buscar persona registrada por RUT o nombre <input class="rounded border" name="buscar_candidato" value="{{ $termino }}" minlength="2" required></label>
                 <button class="rounded bg-gray-700 px-3 py-2 text-white">Buscar</button>
             </form>
-            <form method="POST" action="{{ route('contratos-respaldo.update', $contrato) }}" class="space-y-3 rounded bg-white p-5 shadow">@csrf @method('PUT')
-                <h3 class="font-semibold">Condiciones contractuales</h3>
+            <form method="POST" action="{{ route('contratos-respaldo.update', $contrato) }}" class="nexo-panel grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
+                <h3 class="font-semibold sm:col-span-2">Condiciones contractuales</h3>
                 <label class="block">Desde <input class="rounded border" type="date" name="fecha_desde" value="{{ old('fecha_desde', $contrato->fecha_desde?->toDateString()) }}" required></label>
                 <label class="block">Hasta <input class="rounded border" type="date" name="fecha_hasta" value="{{ old('fecha_hasta', $contrato->fecha_hasta?->toDateString()) }}" required></label>
                 <label class="block">Cargo <input class="rounded border" name="cargo" value="{{ old('cargo', $contrato->cargo) }}" required></label>
@@ -37,13 +37,14 @@
                 <label class="block">Estamento <select class="rounded border" id="estamento_id" name="estamento_id" required><option value="">Seleccione</option>@foreach($estamentos as $item)<option value="{{ $item->id }}" @selected(old('estamento_id', $contrato->estamento_id) == $item->id)>{{ $item->nombre }}</option>@endforeach</select></label>
                 <label class="block">Calidad contractual <select class="rounded border" name="calidad_contractual_id" required><option value="">Seleccione</option>@foreach($calidades as $item)<option value="{{ $item->id }}" @selected(old('calidad_contractual_id', $contrato->calidad_contractual_id) == $item->id)>{{ $item->nombre }}</option>@endforeach</select></label>
                 <label class="block">Profesión, si corresponde <select class="rounded border" id="profesion_id" name="profesion_id"><option value="">No corresponde</option>@foreach($profesiones as $item)<option value="{{ $item->id }}" data-estamento="{{ $item->estamento_id ?? '' }}" @selected(old('profesion_id', $contrato->profesion_id) == $item->id)>{{ $item->nombre }}</option>@endforeach</select></label>
-                <label class="block">Persona registrada <select class="rounded border" name="candidato_persona_id"><option value="">Seleccione o ingrese nueva</option>@foreach($candidatos as $persona)<option value="{{ $persona->id }}" @selected(old('candidato_persona_id', $contrato->candidato_persona_id) == $persona->id)>{{ $persona->nombre_completo }} · {{ $persona->rut }}</option>@endforeach</select></label>
-                <p>Para persona nueva, deje vacía la selección anterior.</p>
+                <h3 class="border-t border-slate-200 pt-4 font-semibold sm:col-span-2">Candidato</h3>
+                <label class="block sm:col-span-2">Persona registrada <select class="rounded border" name="candidato_persona_id"><option value="">Seleccione o ingrese nueva</option>@foreach($candidatos as $persona)<option value="{{ $persona->id }}" @selected(old('candidato_persona_id', $contrato->candidato_persona_id) == $persona->id)>{{ $persona->nombre_completo }} · {{ $persona->rut }}</option>@endforeach</select></label>
+                <p class="rounded-lg bg-slate-50 p-3 text-sm sm:col-span-2">Para persona nueva, deje vacía la selección anterior.</p>
                 <label class="block">RUT <input class="rounded border" name="candidato_nuevo_rut" value="{{ old('candidato_nuevo_rut') }}"></label>
                 <label class="block">Nombres <input class="rounded border" name="candidato_nuevo_nombres" value="{{ old('candidato_nuevo_nombres') }}"></label>
                 <label class="block">Apellido paterno <input class="rounded border" name="candidato_nuevo_apellido_paterno" value="{{ old('candidato_nuevo_apellido_paterno') }}"></label>
                 <label class="block">Apellido materno <input class="rounded border" name="candidato_nuevo_apellido_materno" value="{{ old('candidato_nuevo_apellido_materno') }}"></label>
-                <button class="rounded bg-blue-700 px-3 py-2 text-white">Guardar condiciones y candidato</button>
+                <div class="sm:col-span-2"><button class="nexo-action">Guardar condiciones y candidato</button></div>
             </form>
             <script>
                 (() => {
@@ -63,9 +64,9 @@
                 })();
             </script>
         @endcan
-        @can('send', $contrato)<form method="POST" action="{{ route('contratos-respaldo.send', $contrato) }}">@csrf <button class="rounded bg-blue-700 px-3 py-2 text-white">Enviar a Gestión de Personas</button></form>@endcan
+        @can('send', $contrato)<form method="POST" action="{{ route('contratos-respaldo.send', $contrato) }}">@csrf <button class="nexo-action">Enviar a Gestión de Personas</button></form>@endcan
         @can('decide', $contrato)
-            <form method="POST" action="{{ route('contratos-respaldo.decide', $contrato) }}" class="space-y-2 rounded bg-white p-5 shadow">@csrf
+            <form method="POST" action="{{ route('contratos-respaldo.decide', $contrato) }}" class="space-y-2 nexo-panel">@csrf
                 <h3 class="font-semibold">Decisión de Gestión de Personas</h3>
                 <label class="block">Grado E.U.S., si corresponde <input class="rounded border" type="number" min="1" max="65535" name="grado_eus" value="{{ $contrato->grado_eus }}"></label>
                 <label class="block">Motivo de devolución <textarea class="block w-full rounded border" name="motivo"></textarea></label>
@@ -74,7 +75,7 @@
             </form>
         @endcan
         @can('cancel', $contrato)
-            <form method="POST" action="{{ route('contratos-respaldo.cancel', $contrato) }}" class="space-y-2 rounded bg-white p-5 shadow">@csrf
+            <form method="POST" action="{{ route('contratos-respaldo.cancel', $contrato) }}" class="space-y-2 nexo-panel">@csrf
                 <h3 class="font-semibold">Cancelación por Gestión de Personas</h3>
                 <label class="block">Motivo <textarea class="block w-full rounded border" name="motivo" required></textarea></label>
                 <label class="block">Efecto de la cancelación <select class="rounded border" name="liberar_asignacion" required><option value="0">Cancelar contrato y conservar asignación</option><option value="1">Cancelar contrato y liberar también la asignación</option></select></label>
@@ -83,28 +84,28 @@
             </form>
         @endcan
         @can('viewDocument', $contrato)
-            <section class="space-y-3 rounded bg-white p-5 shadow">
+            <section class="space-y-3 nexo-panel">
                 <h3 class="font-semibold">Memorándum y seguimiento documental</h3>
                 <p class="text-sm text-amber-800">La plantilla de pruebas está marcada NO OFICIAL. El PDF firmado registrado no formaliza la contratación ni consume el respaldo.</p>
                 @foreach($contrato->tramite->documentosGenerados as $documento)
                     <p class="border-t pt-2">Versión {{ $documento->version }} · {{ $documento->status }} · {{ $documento->plantilla->nombre }} · {{ $documento->generated_at->format('d-m-Y H:i') }}
-                        <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.view', [$contrato, $documento]) }}">Ver PDF</a>
+                        <a class="nexo-link" href="{{ route('contratos-respaldo.documentos.view', [$contrato, $documento]) }}">Ver PDF</a>
                     </p>
                 @endforeach
                 @if($contrato->firmaRegistrada)
-                    <p><strong>Firma declarada:</strong> {{ $contrato->firmaRegistrada->autoridad_declarada }} · {{ $contrato->firmaRegistrada->fecha_firma_declarada->format('d-m-Y') }} · <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $contrato->firmaRegistrada->adjunto]) }}">PDF registrado</a></p>
+                    <p><strong>Firma declarada:</strong> {{ $contrato->firmaRegistrada->autoridad_declarada }} · {{ $contrato->firmaRegistrada->fecha_firma_declarada->format('d-m-Y') }} · <a class="nexo-link" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $contrato->firmaRegistrada->adjunto]) }}">PDF registrado</a></p>
                     <p class="font-semibold">Formalización y consumo pendientes de definición institucional.</p>
                 @endif
                 @foreach($contrato->tramite->historial->where('action_code', 'REGISTRAR_ENVIO_DOCDIGITAL') as $evento)
                     <p>Seguimiento manual: {{ $evento->metadata['referencia'] ?? '' }} · {{ $evento->occurred_at?->format('d-m-Y H:i') }}
-                        @if(isset($evento->metadata['adjunto_id']))<a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $evento->metadata['adjunto_id']]) }}">Archivo</a>@endif
+                        @if(isset($evento->metadata['adjunto_id']))<a class="nexo-link" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $evento->metadata['adjunto_id']]) }}">Archivo</a>@endif
                     </p>
                 @endforeach
                 @can('document', $contrato)
-                    <a class="text-blue-700 underline" href="{{ route('contratos-respaldo.documentos.preview', $contrato) }}" target="_blank" rel="noopener">Previsualizar memorándum</a>
+                    <a class="nexo-link" href="{{ route('contratos-respaldo.documentos.preview', $contrato) }}" target="_blank" rel="noopener">Previsualizar memorándum</a>
                     <form method="POST" action="{{ route('contratos-respaldo.documentos.generate', $contrato) }}" class="space-y-2">@csrf
                         <label class="block">Motivo de nueva versión <input class="w-full rounded border" name="observacion" maxlength="2000"></label>
-                        <button class="rounded bg-blue-700 px-3 py-2 text-white">Generar versión PDF</button>
+                        <button class="nexo-action">Generar versión PDF</button>
                     </form>
                     @if($contrato->tramite->documentosGenerados->contains('status', 'VIGENTE'))
                         <form method="POST" enctype="multipart/form-data" action="{{ route('contratos-respaldo.documentos.track', $contrato) }}" class="space-y-2 border-t pt-3">@csrf
@@ -128,6 +129,6 @@
                 @endcan
             </section>
         @endcan
-        <section class="rounded bg-white p-5 shadow"><h3 class="font-semibold">Historial</h3>@foreach($contrato->tramite->historial as $evento)<div class="border-t py-2"><p>{{ $evento->occurred_at?->format('d-m-Y H:i') }} · {{ $evento->usuario?->name ?? 'Usuario no disponible' }} · {{ $evento->action_code }} · {{ $evento->estadoDestino?->nombre ?? 'Estado no disponible' }}</p>@if(filled($evento->observation))<p class="whitespace-pre-wrap">{{ $evento->observation }}</p>@endif</div>@endforeach</section>
+        <section class="nexo-panel"><h3 class="font-semibold">Historial</h3>@foreach($contrato->tramite->historial as $evento)<div class="mt-3 border-l-2 border-brand-primary/30 pl-4 py-2"><p>{{ $evento->occurred_at?->format('d-m-Y H:i') }} · {{ $evento->usuario?->name ?? 'Usuario no disponible' }} · {{ $evento->action_code }} · {{ $evento->estadoDestino?->nombre ?? 'Estado no disponible' }}</p>@if(filled($evento->observation))<p class="whitespace-pre-wrap">{{ $evento->observation }}</p>@endif</div>@endforeach</section>
     </div>
 </x-app-layout>

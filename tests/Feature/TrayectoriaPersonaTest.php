@@ -126,7 +126,7 @@ class TrayectoriaPersonaTest extends TestCase
         $primera->assertSee('vinculos=2')->assertSee('eventos=2');
         $segunda = $this->actingAs($actor)->get($url.'?eventos=2')->assertOk();
         $segunda->assertSee('Volumen 119')->assertSee('eventos=3');
-        $this->assertSame(20, substr_count($segunda->getContent(), 'Inicio de vínculo · '));
+        $this->assertSame(20, substr_count($segunda->getContent(), '>Inicio de vínculo</p>'));
         DB::disableQueryLog();
     }
 

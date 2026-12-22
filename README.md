@@ -36,6 +36,8 @@ Permisos administrativos, feriados, licencias médicas, Horas Extraordinarias, S
 
 ### Visión NEXO Platform
 
+**Transición de Reemplazos V2/V3:** el circuito V3.1 de Ausencias, Banco de Respaldos, Solicitudes, Asignaciones, Contrataciones, Documentación e Incorporación es su sustituto funcional aprobado. La retirada operativa del circuito anterior queda condicionada a completar y aceptar V3.1, incluida la resolución de DF060 y las operaciones dependientes. Durante la transición siguen disponibles sus solicitudes, rutas, permisos, documentos e historial. UI-03 mejora los módulos V3.1, Personas, Dotación y Administración mediante componentes visuales compartidos. La creación y los trámites V2/V3 permanecen disponibles; su interfaz específica conserva el tratamiento actual.
+
 El responsable humano aprobó NEXO Platform como visión institucional y el monolito modular como arquitectura objetivo. NEXO RRHH continúa como primer módulo funcional y Reemplazos V3 conserva prioridad. La [arquitectura objetivo v0.1](docs/NEXO_PLATFORM_ARQUITECTURA_V0.1.md) registra dominios, decisiones y hoja de ruta; su aprobación no implementa Core, Workflow o Connect como módulos desacoplados, ni habilita SIRH o solicitudes de soporte informático. Este README sigue describiendo el comportamiento real, la instalación y la operación del repositorio.
 
 La [especificación funcional NEXO RRHH V3.1](docs/NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md) consolida el objetivo futuro basado en ausencias, respaldos y contrataciones diferenciadas. Es la fuente canónica funcional de V3.1; sus fases futuras no modifican los flujos históricos V2/V3. Los cierres aceptados de V3.1-1B y V3.1-1C, con sus límites, constan en [continuidad](docs/CONTINUIDAD_GESTION_RRHH.md).
@@ -446,6 +448,8 @@ pendientes. Catálogo, permisos, instalación y pruebas se describen en
 [FASE_3C2A_ANULACIONES_LIBERACIONES.md](docs/FASE_3C2A_ANULACIONES_LIBERACIONES.md).
 
 ## 11. Pantallas principales
+
+UI-03 fue aceptada funcionalmente con 10/10 criterios conformes. El sistema visual compartido se aplica a los módulos V3.1, Personas, Dotación y Administración. La mejora UX-DOC-01, expediente documental en la ficha funcionaria con tipo, origen, versión y estado, queda pendiente de evaluación utilizando las relaciones y controles de acceso existentes.
 
 UI-01, aceptada funcionalmente el 22-12-2026, incorpora en DEV una barra lateral única, colapsable en escritorio y adaptable a móvil, con identidad institucional, sección activa y destinos filtrados por permisos efectivos. La verificación posterior alineó el destino de Dotación con su Policy de alcance por unidad y comprobó por HTTP los enlaces de perfiles simples y de roles múltiples. UI-02, aceptada funcionalmente con 9/9 criterios conformes, incorpora un Dashboard integrado con dos indicadores, hasta cinco registros por sección y bandejas de tareas y seguimiento filtrables y paginadas. La evaluación de rendimiento con volúmenes mayores de Ausencias permanece pendiente. Reemplazos V2/V3 conserva sus rutas durante la transición. DF060 continúa pendiente.
 

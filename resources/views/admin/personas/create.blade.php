@@ -3,10 +3,10 @@
         <h2 class="text-xl font-semibold">Registrar persona</h2>
     </x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <div class="mx-auto max-w-3xl space-y-4 px-4 sm:px-6">
         <x-admin-process-steps current="persona" />
-        <form method="POST" action="{{ route('admin.personas.store') }}" class="grid gap-5 rounded-xl bg-white p-6 shadow-sm md:grid-cols-2" x-data="{ personaActiva: @js((bool) old('active', true)) }">
+        <form method="POST" action="{{ route('admin.personas.store') }}" class="grid gap-5 nexo-panel md:grid-cols-2" x-data="{ personaActiva: @js((bool) old('active', true)) }">
             @csrf
 
             <div>

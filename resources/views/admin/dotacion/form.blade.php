@@ -8,7 +8,7 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold">{{ $vinculo ? 'Editar vínculo laboral' : 'Registrar vínculo laboral' }}</h2></x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <div class="mx-auto max-w-4xl space-y-5 px-4 sm:px-6">
             @if (! $vinculo)
                 <x-admin-process-steps current="dotacion" />

@@ -11,7 +11,7 @@
         </div>
     </x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <form method="POST" action="{{ $esEdicion ? route('admin.accesos.update', $acceso) : route('admin.accesos.store') }}" class="mx-auto max-w-3xl space-y-6 rounded-xl bg-white p-5 shadow-sm sm:p-6">
             @csrf
             @if ($esEdicion)

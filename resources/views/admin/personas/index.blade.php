@@ -3,7 +3,7 @@
         <h2 class="text-xl font-semibold">Personas</h2>
     </x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <div class="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
         @if (session('status'))
             <p class="rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</p>

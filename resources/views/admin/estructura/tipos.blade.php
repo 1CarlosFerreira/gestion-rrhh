@@ -9,7 +9,7 @@
         </div>
     </x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <div class="mx-auto max-w-5xl space-y-5 px-4 sm:px-6 lg:px-8">
             @if (session('status'))
                 <div class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ session('status') }}</div>

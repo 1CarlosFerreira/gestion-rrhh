@@ -1,13 +1,13 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold text-gray-800">{{ $role ? 'Editar rol' : 'Crear rol' }}</h2></x-slot>
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <form method="POST" action="{{ $role ? route('admin.roles-permisos.update', $role) : route('admin.roles-permisos.store') }}" class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
             @csrf
             @if ($role)
                 @method('PUT')
             @endif
 
-            <section class="rounded-xl bg-white p-6 shadow-sm">
+            <section class="nexo-panel">
                 <x-input-label for="name" value="Nombre del rol" />
                 <x-text-input id="name" name="name" class="mt-1 w-full" value="{{ old('name', $role?->name) }}" required />
                 <x-input-error :messages="$errors->get('name')" class="mt-2" />

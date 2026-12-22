@@ -4,7 +4,7 @@
         <h1 class="text-xl font-semibold text-brand-text">Resumen de ausencia</h1>
     </x-slot>
 
-    <div class="py-8">
+    <div class="nexo-module py-8">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div class="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
                 <dl class="grid gap-5 sm:grid-cols-2">

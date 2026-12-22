@@ -1,4 +1,4 @@
-<section class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm" aria-labelledby="historial-titulo">
+<section class="nexo-panel" aria-labelledby="historial-titulo">
     <h2 id="historial-titulo" class="text-lg font-semibold">Historial de tramitación</h2>
     <ol class="mt-4 divide-y divide-gray-100 text-sm">
         @foreach($tramite->historial as $evento)

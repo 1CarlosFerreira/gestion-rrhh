@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold text-gray-800">Estructura organizacional</h2></x-slot>
-    <div class="py-10"><div class="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
+    <div class="nexo-module py-10"><div class="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
         @if(session('status'))<div class="rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</div>@endif
         <div class="flex flex-wrap items-center justify-between gap-3">
             <form class="flex flex-wrap gap-2"><x-text-input name="buscar" value="{{ $buscar }}" placeholder="Nombre, código o sigla"/><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="incluir_inactivos" value="1" @checked($incluirInactivos)>Mostrar inactivos</label><x-secondary-button>Buscar</x-secondary-button></form>

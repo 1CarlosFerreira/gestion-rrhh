@@ -11,7 +11,7 @@
         $candidatoNombre = $detalle?->candidato_persona_id == $candidatoInicial ? $detalle?->candidatoRegistrado?->nombre_completo : null;
     @endphp
 
-    <div class="py-8">
+    <div class="nexo-module py-8">
         <div class="mx-auto max-w-4xl space-y-5 px-4 sm:px-6 lg:px-8">
             @if($tramite)
                 <p class="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">Estado actual: <strong>{{ $tramite->estadoTramite?->nombre }}</strong>. Al enviar, la solicitud continuará a jefatura o a Gestión de Personas según su modalidad y autoridad vigente.</p>

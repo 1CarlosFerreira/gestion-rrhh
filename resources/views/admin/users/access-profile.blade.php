@@ -11,7 +11,7 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold text-gray-800">Configurar perfil de acceso</h2></x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <div class="mx-auto max-w-4xl space-y-5 px-4 sm:px-6">
             <x-admin-process-steps current="acceso" />
 

@@ -3,7 +3,7 @@
         <h1 class="text-xl font-semibold text-brand-text">Trámites</h1>
     </x-slot>
 
-    <div class="py-8">
+    <div class="nexo-module py-8">
         <div class="mx-auto max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
             <x-input-error :messages="$errors->all()" />
 

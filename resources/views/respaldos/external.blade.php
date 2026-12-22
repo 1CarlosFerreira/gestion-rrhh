@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold text-gray-800">{{ $respaldo ? 'Proponer corrección externa' : 'Registrar origen externo excepcional' }}</h2></x-slot>
-    <div class="mx-auto max-w-3xl px-4 py-6">
+    <div class="nexo-module mx-auto max-w-3xl px-4 py-6">
         <form method="POST" enctype="multipart/form-data" action="{{ $respaldo ? route('respaldos.external.correct', $respaldo->tramite) : route('respaldos.external.store') }}" class="grid gap-4 rounded bg-white p-6 shadow sm:grid-cols-2">
             @csrf
             @if ($errors->any()) <div role="alert" class="rounded bg-red-50 p-3 text-red-800 sm:col-span-2">{{ $errors->first() }}</div> @endif
@@ -16,7 +16,7 @@
             @if ($respaldo)<label class="text-sm sm:col-span-2">Motivo de corrección *<textarea required name="motivo_correccion" rows="2" class="mt-1 w-full rounded border-gray-300">{{ old('motivo_correccion') }}</textarea></label>@endif
             <label class="text-sm sm:col-span-2">Documento de evidencia *<input required type="file" name="archivo" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 w-full rounded border-gray-300"></label>
             <p class="text-sm text-gray-600 sm:col-span-2">La propuesta requiere autorización de la jefatura competente de Gestión de Personas. El proponente no puede autorizarla.</p>
-            <button class="rounded bg-brand-primary px-4 py-2 text-white sm:col-span-2">{{ $respaldo ? 'Enviar corrección' : 'Registrar propuesta' }}</button>
+            <button class="nexo-action sm:col-span-2">{{ $respaldo ? 'Enviar corrección' : 'Registrar propuesta' }}</button>
         </form>
     </div>
 </x-app-layout>

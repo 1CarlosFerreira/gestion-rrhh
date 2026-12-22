@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold">{{ isset($solicitud) ? 'Editar solicitud' : 'Nueva solicitud de respaldos' }}</h2></x-slot>
-    <div class="mx-auto max-w-3xl p-6">
+    <div class="nexo-module mx-auto max-w-3xl p-6">
         @if($errors->any()) <div role="alert" class="mb-4 rounded bg-red-50 p-3 text-red-800"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div> @endif
-        <form class="space-y-4 rounded bg-white p-5 shadow" method="POST" action="{{ isset($solicitud) ? route('solicitudes-respaldo.update', $solicitud) : route('solicitudes-respaldo.store') }}">
+        <form class="space-y-4 nexo-panel" method="POST" action="{{ isset($solicitud) ? route('solicitudes-respaldo.update', $solicitud) : route('solicitudes-respaldo.store') }}">
             @csrf @isset($solicitud) @method('PUT') @endisset
             <label class="block">Unidad solicitante y receptora
                 <select class="mt-1 w-full rounded border-gray-300" name="unidad_solicitante_id" required>
@@ -21,7 +21,7 @@
             <label class="block">Cantidad de respaldos<input class="mt-1 w-full rounded border-gray-300" type="number" min="1" max="100" name="cantidad" required value="{{ old('cantidad', $solicitud->cantidad ?? 1) }}"></label>
             <label class="block">Justificación<textarea class="mt-1 w-full rounded border-gray-300" name="justificacion" maxlength="2000" required>{{ old('justificacion', $solicitud->justificacion ?? '') }}</textarea></label>
             <label class="block">Ausencia aprobada relacionada (opcional)<select class="mt-1 w-full rounded border-gray-300" name="tramite_ausencia_id"><option value="">Sin vínculo</option>@foreach($ausencias as $ausencia)<option value="{{ $ausencia->id }}" @selected(old('tramite_ausencia_id', $solicitud->tramite_ausencia_id ?? null) == $ausencia->id)>{{ $ausencia->tramite->codigo }}</option>@endforeach</select></label>
-            <button class="rounded bg-brand-primary px-4 py-2 text-white">Guardar borrador</button>
+            <button class="nexo-action">Guardar borrador</button>
         </form>
     </div>
 </x-app-layout>

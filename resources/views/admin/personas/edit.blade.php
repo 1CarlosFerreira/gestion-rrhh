@@ -3,9 +3,9 @@
         <h2 class="text-xl font-semibold">Editar datos personales</h2>
     </x-slot>
 
-    <div class="py-10">
+    <div class="nexo-module py-10">
         <div class="mx-auto max-w-3xl space-y-4 px-4 sm:px-6">
-        <form method="POST" action="{{ route('admin.personas.update', $persona) }}" class="grid gap-5 rounded-xl bg-white p-6 shadow-sm md:grid-cols-2">
+        <form method="POST" action="{{ route('admin.personas.update', $persona) }}" class="grid gap-5 nexo-panel md:grid-cols-2">
             @csrf
             @method('PUT')
 
