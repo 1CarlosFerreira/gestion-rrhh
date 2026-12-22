@@ -116,6 +116,17 @@ Los estados de esta fase son `BORRADOR`, `ENVIADA_GP`, `DEVUELTA_PARA_CORRECCION
 
 **DF-060 pendiente de definición institucional:** Gestión de Personas debe confirmar el acto, evidencia y momento que habilitan formalización y consumo definitivo. Fase 5 documental no habilita `FORMALIZADA`, consumo, liberación automática de reservas ni dotación. La firma registrada es un hecho documental, no el acto de consumo. DF-002 se aplicará cuando DF-060 defina cómo acreditar válidamente la firma para ese acto.
 
+### Decisiones aprobadas para V3.1-6 · Trayectoria institucional
+
+**Estado del incremento al 22-12-2026:** Carlos aceptó RH01–RH03 con 6/6 comprobaciones conformes. La consulta autorizada está disponible en DEV; no registra incorporaciones. Evidencia aceptada: SQLite 548/3.882, verificaciones focalizadas posteriores 12/131 y 4/27, Pint 348 y diff conforme. UX-F6-01 conserva la revisión visual de la ficha y DT-F6-01 la optimización de IDs autorizados acumulados en memoria. DF-060 y la plantilla institucional siguen pendientes; formalización, consumo e incorporación efectiva continúan bloqueados. No se declara cierre integral de Fase 6.
+
+- **DF-061:** la jefatura competente de la unidad receptora confirma la incorporación, una vez acreditada la formalización conforme a DF-060.
+- **DF-062:** inicio contractual, fecha de ingreso efectivo y fecha real de confirmación son hechos distintos y se conservan por separado.
+- **DF-063:** la no presentación genera registro y tarea para Gestión de Personas; no crea dotación ni libera reservas automáticamente. Su tratamiento posterior requiere procedimiento institucional.
+- **DF-064:** la vigencia del vínculo generado termina en la fecha contractual autorizada. No se amplía por un ingreso tardío.
+- **DF-065:** la hoja de vida y trayectoria administrativa consultan Persona, Dotación y trámites existentes según permisos efectivos, sin otro registro maestro ni acceso indirecto a expedientes.
+- **DF-066:** la confirmación operativa y el alta de dotación contractual siguen bloqueadas hasta resolver DF-060. La consulta de trayectoria puede desarrollarse independientemente.
+
 | Concepto | Responsabilidad funcional y relación |
 |---|---|
 | Ausencia | Hecho o solicitud del funcionario y unidad de dotación; en Fase 2 puede originar un respaldo administrativo según DF-042. Posee trámite e historial propios. |
@@ -150,7 +161,7 @@ Las decisiones anteriores P0/P1 sobre separación de unidades, continuidad por S
 | V3.1-3 · Peticiones/asignaciones | Cerrada con FIX01: petición parcial, asignación directa individual y liberación con motivo, sin doble asignación. | QA SQLite 526/3.674, MySQL 8.4 Fase 3 3/77 y revisión humana RH01–RH04 10/10 conformes; privacidad genérica corregida. |
 | V3.1-4 · Contrataciones/reservas | Cerrada con FIX01–FIX03 y RH01–RH04 aceptados: el borrador reserva respaldo, el envío exige candidato y GP decide hasta aprobación para documento o cancelación. | Validación final SQLite 538/3.763, Pint 337 y diff conforme; no se repitió concurrencia MySQL al no cambiar sus reglas. Historial, permisos y separación de reserva y asignación verificados. |
 | V3.1-5 · Documentos/formalización | Incremento documental aceptado: PDF versionado, devolución y nueva aprobación GP, seguimiento DocDigital manual y firma declarada. Formalización y consumo dependen de DF-060. | FIX01 validado independientemente (SQLite 546/3.853, MySQL 1/23, Pint 346); FIX02 HTTP verificado después; DT-F5-01 pendiente. Consumo, dotación y cierre integral siguen bloqueados. |
-| V3.1-6 · Incorporaciones/rectificaciones | Depende de firma y decisiones de rectificación; confirmación idempotente, registro tardío y recuperación excepcional. | Historia, dotación, autorizaciones especiales y regresión V2/V3. |
+| V3.1-6 · Incorporaciones/rectificaciones | Consulta de trayectoria aceptada con RH01–RH03 6/6. Confirmación, incorporación y rectificaciones dependen de DF-060 y procedimientos institucionales. | SQLite 548/3.882, focalizadas 12/131 y 4/27, Pint 348; UX-F6-01 y DT-F6-01 pendientes. Sin cierre integral. |
 
 Cada fase exige aprobación humana independiente de alcance, archivos, migraciones, verificaciones y entorno. No se incluyen SIRH, Connect, microservicios ni Kubernetes.
 

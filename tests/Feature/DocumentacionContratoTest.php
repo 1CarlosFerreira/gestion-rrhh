@@ -95,6 +95,20 @@ class DocumentacionContratoTest extends TestCase
         $this->assertSame('APROBADA_PARA_DOCUMENTO', $this->contrato->tramite->fresh()->estadoTramite->codigo);
     }
 
+    public function test_trayectoria_muestra_contrato_autorizado_sin_exponer_documento_ni_crear_dotacion(): void
+    {
+        $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();
+        $persona = $this->contrato->fresh()->candidato;
+        $url = route('admin.personas.trayectoria', $persona);
+        $this->actingAs($this->solicitante)->get($url)->assertOk()
+            ->assertSee($this->contrato->tramite->codigo)->assertSee('No constituye dotación')
+            ->assertDontSee('Memorandum_'.$this->contrato->tramite->codigo.'_v1.pdf');
+        $admin = User::factory()->create(['active' => true]);
+        $admin->assignRole('Administrador');
+        $this->actingAs($admin)->get($url)->assertOk()->assertDontSee($this->contrato->tramite->codigo);
+        $this->assertDatabaseCount('persona_unidad_vinculos', 0);
+    }
+
     public function test_versiones_seguimiento_firma_declarada_y_devolucion_preservan_reservas(): void
     {
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();

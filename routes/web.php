@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\PersonaController;
 use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Admin\TipoUnidadOrganizacionalController;
 use App\Http\Controllers\Admin\TramiteController;
+use App\Http\Controllers\Admin\TrayectoriaPersonaController;
 use App\Http\Controllers\Admin\UnidadResponsableController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserUnidadAccesoController;
@@ -198,6 +199,7 @@ Route::middleware('auth')->group(function (): void {
                 Route::patch('/personas/{persona}/activo', [PersonaController::class, 'toggleActive'])->name('personas.activo');
             });
             Route::get('/personas/{persona}', [PersonaController::class, 'show'])->name('personas.show');
+            Route::get('/personas/{persona}/trayectoria', TrayectoriaPersonaController::class)->name('personas.trayectoria');
         });
     });
 });
