@@ -23,6 +23,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DocumentacionContratoTest extends TestCase
@@ -95,14 +96,14 @@ class DocumentacionContratoTest extends TestCase
         $this->assertSame('APROBADA_PARA_DOCUMENTO', $this->contrato->tramite->fresh()->estadoTramite->codigo);
     }
 
-    public function test_trayectoria_muestra_contrato_autorizado_sin_exponer_documento_ni_crear_dotacion(): void
+    public function test_trayectoria_muestra_documento_vigente_autorizado_sin_crear_dotacion(): void
     {
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();
         $persona = $this->contrato->fresh()->candidato;
         $url = route('admin.personas.trayectoria', $persona);
         $this->actingAs($this->solicitante)->get($url)->assertOk()
             ->assertSee($this->contrato->tramite->codigo)->assertSee('No constituye dotación')
-            ->assertDontSee('Memorandum_'.$this->contrato->tramite->codigo.'_v1.pdf');
+            ->assertSee('Memorándum vigente')->assertSee(route('contratos-respaldo.documentos.view', [$this->contrato, DocumentoGenerado::query()->sole()]));
         $admin = User::factory()->create(['active' => true]);
         $admin->assignRole('Administrador');
         $this->actingAs($admin)->get($url)->assertOk()->assertDontSee($this->contrato->tramite->codigo);
@@ -113,6 +114,8 @@ class DocumentacionContratoTest extends TestCase
     {
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();
         $primero = DocumentoGenerado::query()->sole();
+        $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.track', $this->contrato),
+            ['referencia' => 'REF-HISTORICA', 'archivo' => $this->pdfSubido($primero)])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))
             ->assertSessionHasErrors('observacion');
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato),
@@ -127,11 +130,41 @@ class DocumentacionContratoTest extends TestCase
             ['autoridad_declarada' => 'Autoridad ficticia', 'fecha_firma_declarada' => '2027-01-02',
                 'archivo' => $this->pdfSubido($segundo)])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('contrato_firmas_registradas', 1);
+        $url = route('admin.personas.trayectoria', $this->contrato->fresh()->candidato);
+        $this->actingAs($this->gp)->get($url)->assertOk()
+            ->assertSee('Expediente documental')->assertSee('Memorándum generado')
+            ->assertSee('REEMPLAZADO')->assertSee('Versión 2')
+            ->assertSee('Evidencia de seguimiento DocDigital')
+            ->assertSee('PDF con firma declarada (sin verificación)')
+            ->assertSee(route('contratos-respaldo.documentos.view', [$this->contrato, $primero]))
+            ->assertSeeInOrder(['Evidencia de firma declarada registrada', 'Corresponde al memorándum · Versión 2 (VIGENTE)', 'Última versión generada para esta persona', 'Versión 2', 'VIGENTE', 'Versiones anteriores', 'Versión 1', 'REEMPLAZADO', 'Evidencia de seguimiento DocDigital', 'Formalización definitiva pendiente'])
+            ->assertDontSee('Sin memorándum vigente asociado a esta persona.');
+        $firma = $this->contrato->fresh()->firmaRegistrada;
+        $urlFirma = route('contratos-respaldo.documentos.attachment', [$this->contrato, $firma->adjunto_id]);
+        $urlVigente = route('contratos-respaldo.documentos.view', [$this->contrato, $segundo]);
+        $this->actingAs($this->gp)->get($urlFirma)->assertOk();
+        $this->actingAs($this->solicitante)->get($urlFirma)->assertOk();
+        $this->actingAs($this->solicitante)->get($urlVigente)->assertOk();
+        $this->actingAs($this->solicitante)->get($urlVigente.'?descargar=1')->assertDownload();
+        $this->actingAs($this->solicitante)->get(route('contratos-respaldo.documentos.view', [$this->contrato, $primero]))->assertForbidden();
+        foreach ($this->contrato->tramite->historial()->where('action_code', 'REGISTRAR_ENVIO_DOCDIGITAL')->get() as $evento) {
+            $this->actingAs($this->solicitante)->get(route('contratos-respaldo.documentos.attachment', [$this->contrato, $evento->metadata['adjunto_id']]))->assertForbidden();
+        }
+        $admin = User::factory()->create(['active' => true]);
+        $admin->assignRole('Administrador');
+        $this->actingAs($admin)->get($urlFirma)->assertForbidden();
+        $this->actingAs($admin)->get($urlVigente)->assertForbidden();
+        $this->actingAs($this->solicitante)->get($url)->assertOk()
+            ->assertSee('Memorándum generado')->assertSee($urlFirma)->assertSee($urlVigente)->assertDontSee('Evidencia de seguimiento DocDigital')
+            ->assertDontSee(route('contratos-respaldo.documentos.view', [$this->contrato, $primero]));
+
         $this->actingAs($this->gp)->get(route('contratos-respaldo.show', $this->contrato))
             ->assertOk()->assertSee('REF-FICTICIA-01')->assertSee('Autoridad ficticia')
-            ->assertSee('Formalización y consumo pendientes');
+            ->assertSee('Formalización y consumo pendientes')
+            ->assertSeeInOrder(['Evidencia de firma declarada registrada', 'Corresponde al memorándum · Versión 2 (VIGENTE)', 'Última versión generada', 'Versión 2', 'VIGENTE', 'Versiones anteriores', 'Versión 1', 'REEMPLAZADO', 'Evidencia de seguimiento DocDigital'])
+            ->assertSee('REF-HISTORICA');
         $this->actingAs($this->solicitante)->get(route('contratos-respaldo.show', $this->contrato))
-            ->assertOk()->assertDontSee('REF-FICTICIA-01')->assertDontSee('Autoridad ficticia');
+            ->assertOk()->assertSee($urlFirma)->assertSee($urlVigente)->assertDontSee('REF-FICTICIA-01')->assertDontSee('Autoridad ficticia')->assertDontSee('Versiones anteriores')->assertDontSee('Generar versión PDF');
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.signed', $this->contrato),
             ['autoridad_declarada' => 'Otra', 'fecha_firma_declarada' => '2027-01-03',
                 'archivo' => $this->pdfSubido($segundo)])->assertForbidden();
@@ -143,6 +176,79 @@ class DocumentacionContratoTest extends TestCase
         $this->assertSame('APROBADA_PARA_DOCUMENTO', $this->contrato->tramite->fresh()->estadoTramite->codigo);
     }
 
+    public function test_consulta_documental_exige_permiso_unidad_y_firma_de_version_vigente(): void
+    {
+        $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();
+        $documento = DocumentoGenerado::query()->sole();
+        $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.track', $this->contrato),
+            ['referencia' => 'REF-FICTICIA', 'archivo' => $this->pdfSubido($documento)])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.signed', $this->contrato),
+            ['autoridad_declarada' => 'Ficticia', 'fecha_firma_declarada' => '2027-01-02', 'archivo' => $this->pdfSubido($documento)])->assertRedirect()->assertSessionHasNoErrors();
+        $firma = $this->contrato->fresh()->firmaRegistrada;
+        $url = route('contratos-respaldo.documentos.view', [$this->contrato, $documento]);
+        $urlFirma = route('contratos-respaldo.documentos.attachment', [$this->contrato, $firma->adjunto_id]);
+        $ficha = route('admin.personas.trayectoria', $this->contrato->fresh()->candidato);
+        $ajeno = User::factory()->create(['active' => true]);
+        $ajeno->assignRole('Solicitante');
+        foreach ([$url, $urlFirma, $ficha, route('contratos-respaldo.show', $this->contrato)] as $ruta) {
+            $this->actingAs($ajeno)->get($ruta)->assertForbidden();
+        }
+        $this->solicitante->update(['active' => false]);
+        $this->actingAs($this->solicitante->fresh())->get($url)->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get($urlFirma)->assertForbidden();
+        $this->solicitante->update(['active' => true]);
+        $rol = Role::findByName('Solicitante');
+        $rol->revokePermissionTo('contratos_respaldo.consultar_documentos');
+        $this->actingAs($this->solicitante->fresh())->get($url)->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get($urlFirma)->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get($ficha)->assertOk()->assertDontSee($url);
+        $rol->givePermissionTo('contratos_respaldo.consultar_documentos');
+
+        $ajenoAdjunto = $documento->adjunto->replicate();
+        $ajenoAdjunto->fill(['tramite_id' => $this->contrato->respaldo->tramite_id, 'storage_path' => 'qa-ajeno.pdf']);
+        $ajenoAdjunto->save();
+        $ajenoDocumento = $documento->replicate();
+        $ajenoDocumento->fill(['tramite_id' => $this->contrato->respaldo->tramite_id, 'adjunto_id' => $ajenoAdjunto->id]);
+        $ajenoDocumento->save();
+        $this->actingAs($this->solicitante->fresh())->get(route('contratos-respaldo.documentos.view', [$this->contrato, $ajenoDocumento]))->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get(route('contratos-respaldo.documentos.attachment', [$this->contrato, $ajenoAdjunto]))->assertForbidden();
+
+        // Estado histórico sintético: una firma vinculada a una versión reemplazada.
+        $documento->update(['status' => 'REEMPLAZADO']);
+        $this->actingAs($this->solicitante->fresh())->get($url)->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get($urlFirma)->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get($ficha)->assertOk()->assertDontSee($urlFirma);
+        $this->actingAs($this->gp)->get($urlFirma)->assertOk();
+        $this->actingAs($this->gp)->get($ficha)->assertOk()->assertSee('Histórica')->assertSee($urlFirma);
+        $nuevoAdjunto = $documento->adjunto->replicate();
+        $nuevoAdjunto->fill(['version' => 2, 'storage_path' => 'qa-version-2.pdf']);
+        Storage::disk('private')->put($nuevoAdjunto->storage_path, Storage::disk('private')->get($documento->adjunto->storage_path));
+        $nuevoAdjunto->save();
+        $nuevoDocumento = $documento->replicate();
+        $nuevoDocumento->fill(['version' => 2, 'status' => 'VIGENTE', 'adjunto_id' => $nuevoAdjunto->id]);
+        $nuevoDocumento->save();
+        $urlNuevo = route('contratos-respaldo.documentos.view', [$this->contrato, $nuevoDocumento]);
+        $this->actingAs($this->solicitante->fresh())->get($urlNuevo)->assertOk();
+        $this->actingAs($this->solicitante->fresh())->get($ficha)->assertOk()->assertSee($urlNuevo)->assertDontSee($urlFirma);
+        $this->actingAs($this->solicitante->fresh())->get(route('contratos-respaldo.show', $this->contrato))
+            ->assertOk()->assertSee($urlNuevo)->assertDontSee($urlFirma)->assertDontSee('Evidencia de firma declarada registrada');
+        $this->actingAs($this->gp)->get(route('contratos-respaldo.show', $this->contrato))
+            ->assertOk()->assertSee('Histórica')->assertSee($urlFirma)->assertSee($urlNuevo);
+
+        // Un PDF cuyo snapshot identifica a otra persona no puede compartirse.
+        $metadata = $nuevoDocumento->metadata;
+        $metadata['candidato']['rut'] = '70000000-9';
+        $nuevoDocumento->update(['metadata' => $metadata]);
+        $this->actingAs($this->solicitante->fresh())->get($urlNuevo)->assertForbidden();
+        $this->actingAs($this->solicitante->fresh())->get($ficha)->assertOk()->assertDontSee($urlNuevo);
+        $this->actingAs($this->solicitante->fresh())->get(route('contratos-respaldo.show', $this->contrato))
+            ->assertOk()->assertDontSee($urlNuevo);
+
+        $this->assertDatabaseCount('contrato_firmas_registradas', 1);
+        $this->assertDatabaseHas('reservas_contrato_respaldo_activas', ['respaldo_id' => $this->contrato->respaldo_id]);
+        $this->assertDatabaseCount('persona_unidad_vinculos', 0);
+    }
+
     public function test_devolucion_exige_revision_nueva_y_no_pierde_version_previa(): void
     {
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();
@@ -152,6 +258,12 @@ class DocumentacionContratoTest extends TestCase
             ['motivo' => 'Corregir datos ficticios'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('DEVUELTA_PARA_CORRECCION', $this->contrato->tramite->fresh()->estadoTramite->codigo);
         $this->assertSame('REEMPLAZADO', $anterior->fresh()->status);
+        $this->actingAs($this->gp)->get(route('admin.personas.trayectoria', $this->contrato->fresh()->candidato))
+            ->assertOk()->assertSee('Sin memorándum vigente asociado a esta persona.')
+            ->assertSee('REEMPLAZADO')->assertDontSee('Evidencia de firma declarada registrada');
+        $this->actingAs($this->gp)->get(route('contratos-respaldo.show', $this->contrato))
+            ->assertOk()->assertSee('Sin memorándum vigente.');
+
         $this->assertSame($contenidoAnterior, Storage::disk('private')->get($anterior->adjunto->storage_path));
         $this->assertDatabaseHas('tramite_historial', ['tramite_id' => $this->contrato->tramite_id,
             'action_code' => 'DEVOLVER_DOCUMENTO', 'observation' => 'Corregir datos ficticios']);

@@ -3,6 +3,7 @@
         <h1 class="text-xl font-semibold text-brand-text">Decidir ausencia {{ $tramite->codigo }}</h1>
     </x-slot>
     <div class="nexo-module mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
+        @include('ausencias.partials.continuidad')
         @include('ausencias.partials.antecedentes-revision')
         @if($calidadAutoridad)<p class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm">Interviene como: {{ match($calidadAutoridad) { 'TITULAR' => 'titular', 'SUBROGANTE' => 'subrogante', default => 'superior competente' } }}</p>@endif
         @include('ausencias.partials.historial-revision')

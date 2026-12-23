@@ -12,6 +12,7 @@ use App\Models\RespaldoAdministrativo;
 use App\Models\SolicitudRespaldo;
 use App\Models\TipoTramite;
 use App\Models\Tramite;
+use App\Models\TramiteAusencia;
 use App\Models\UnidadOrganizacional;
 use App\Models\UnidadResponsable;
 use App\Models\User;
@@ -46,6 +47,28 @@ class SolicitudesRespaldoTest extends TestCase
             'vigente_desde' => today()->subDay()->toDateString(), 'created_by' => $this->solicitante->id]);
         $this->gp = User::factory()->create(['active' => true]);
         $this->gp->assignRole('Gestión de Personas');
+    }
+
+    public function test_precarga_de_ausencia_respeta_alcance_y_no_crea_solicitud(): void
+    {
+        $tipo = TipoTramite::query()->where('codigo', 'AUSENCIA')->sole();
+        $estado = EstadoTramite::query()->where('tipo_tramite_id', $tipo->id)->where('codigo', 'APROBADA')->sole();
+        $persona = Persona::query()->create(['rut' => '70000000-9', 'nombres' => 'Origen ficticio', 'active' => true]);
+        $otra = UnidadOrganizacional::query()->whereKeyNot($this->unidad->id)->where('activo', true)->firstOrFail();
+        foreach ([$this->unidad, $otra] as $indice => $unidad) {
+            $tramite = Tramite::query()->create(['public_id' => (string) Str::ulid(), 'codigo' => 'QA-UX04-'.$indice,
+                'tipo_tramite_id' => $tipo->id, 'estado_tramite_id' => $estado->id,
+                'unidad_organizacional_id' => $unidad->id, 'created_by' => $this->solicitante->id]);
+            $ausencia = TramiteAusencia::query()->create(['tramite_id' => $tramite->id, 'unidad_dotacion_id' => $unidad->id,
+                'funcionario_id' => $persona->id, 'fecha_desde' => '2027-02-15', 'fecha_hasta' => '2027-02-19', 'modalidad_entrada' => 'ORDINARIA']);
+            $respuesta = $this->actingAs($this->solicitante)->get(route('solicitudes-respaldo.create', ['ausencia' => $ausencia->id]))->assertOk();
+            if ($indice === 0) {
+                $respuesta->assertViewHas('ausenciaInicial', fn ($item) => $item->is($ausencia))->assertSee('2027-02-15');
+            } else {
+                $respuesta->assertViewHas('ausenciaInicial', null)->assertDontSee('QA-UX04-1')->assertDontSee('2027-02-15');
+            }
+        }
+        $this->assertDatabaseCount('solicitudes_respaldo', 0);
     }
 
     public function test_solicitud_envio_devolucion_correccion_y_rechazo_con_guard(): void

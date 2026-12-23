@@ -3,6 +3,19 @@
     <div class="nexo-module mx-auto max-w-5xl space-y-5 p-6">
         @if(session('status')) <p role="status" class="rounded bg-green-50 p-3">{{ session('status') }}</p> @endif
         @if($errors->any()) <div role="alert" class="rounded bg-red-50 p-3 text-red-800">{{ $errors->first() }}</div> @endif
+        @php
+            [$accion, $responsable] = match($solicitud->tramite->estadoTramite->codigo) {
+                'BORRADOR', 'DEVUELTA_PARA_CORRECCION' => ['Completar o corregir y enviar la solicitud.', 'Solicitante autorizado'],
+                'ENVIADA_GESTION_PERSONAS' => ['Revisar el saldo pendiente y asignar respaldos compatibles. Las asignaciones existentes pueden continuar a contratación.', 'Gestión de Personas y unidad receptora'],
+                'ATENDIDA' => ['Consultar las asignaciones y continuar las contrataciones que correspondan.', 'Unidad receptora'],
+                default => ['Consultar el historial de la solicitud.', 'Sin acción ordinaria pendiente'],
+            };
+        @endphp
+        <x-proceso-contexto :etapa="$solicitud->tramite->estadoTramite->nombre" :siguiente="$accion" :responsable="$responsable" :hitos="[$solicitud->cantidadAsignada().' respaldo(s) asignado(s) de '.$solicitud->cantidad]">
+            @if($solicitud->ausencia && Gate::allows('ver-historial-ausencia', $solicitud->ausencia->tramite))
+                <x-nexo-acceso :href="route('ausencias.historial', $solicitud->ausencia->tramite)" titulo="Ausencia relacionada" :codigo="$solicitud->ausencia->tramite->codigo" />
+            @endif
+        </x-proceso-contexto>
         <section class="nexo-summary">
             <div class="flex items-center gap-2"><strong>Estado:</strong> <x-status-badge :estado="$solicitud->tramite->estadoTramite" /></div>
             <p><strong>Unidad:</strong> {{ $solicitud->unidadReceptora->nombre }}</p>

@@ -4,6 +4,33 @@
         <a class="nexo-link" href="{{ route('contratos-respaldo.index') }}">Volver a contrataciones</a>
         @if (session('status')) <p class="rounded bg-green-50 p-3">{{ session('status') }}</p> @endif
         @if ($errors->any()) <p class="rounded bg-red-50 p-3">{{ $errors->first() }}</p> @endif
+        @php
+            $estado = $contrato->tramite->estadoTramite->codigo;
+            $vigente = $contrato->tramite->documentosGenerados->firstWhere('status', 'VIGENTE');
+            $puedeConsultarVigente = $vigente && Gate::allows('viewGeneratedDocument', [$contrato, $vigente]);
+            $firmaVisible = $contrato->firmaRegistrada?->adjunto && Gate::allows('viewDocumentAttachment', [$contrato, $contrato->firmaRegistrada->adjunto]);
+            $seguimiento = $vigente && $contrato->tramite->historial->contains(fn($evento) => $evento->action_code === 'REGISTRAR_ENVIO_DOCDIGITAL' && ($evento->metadata['documento_generado_id'] ?? null) == $vigente->id);
+            [$accion, $responsable] = match($estado) {
+                'BORRADOR', 'DEVUELTA_PARA_CORRECCION' => ['Completar o corregir condiciones y candidato, guardar y enviar.', 'Solicitante autorizado'],
+                'ENVIADA_GP' => ['Revisar y decidir la aprobación contractual.', 'Gestión de Personas'],
+                'APROBADA_PARA_DOCUMENTO' => Gate::denies('viewDocument', $contrato) ? ($firmaVisible ? ['Firma declarada registrada. Formalización e incorporación pendientes de decisión institucional.', 'Pendiente de definición institucional'] : ['Gestión de Personas continúa la documentación contractual.', 'Gestión de Personas']) : ($contrato->firmaRegistrada ? ($vigente && $contrato->firmaRegistrada->documento_generado_id === $vigente->id ? ['Firma declarada registrada. Formalización e incorporación pendientes de decisión institucional.', 'Pendiente de definición institucional'] : ['Existe una firma histórica. Revisar la situación documental antes de continuar.', 'Gestión de Personas']) : (!$vigente ? ['Generar memorándum PDF.', 'Gestión de Personas'] : (!$seguimiento ? ['Registrar seguimiento manual DocDigital de la versión vigente.', 'Gestión de Personas'] : ['Registrar evidencia de firma declarada de la versión vigente.', 'Gestión de Personas']))),
+                default => ['Consultar historial y situación de la asignación.', 'Sin acción ordinaria pendiente'],
+            };
+        @endphp
+        <x-proceso-contexto :etapa="$contrato->tramite->estadoTramite->nombre" :siguiente="$accion" :responsable="$responsable" :hitos="array_filter([$contrato->reservasRespaldo->contains(fn($r) => $r->liberado_at === null) ? 'Respaldo reservado' : null, $contrato->candidato_persona_id ? 'Candidato confirmado' : null, $estado === 'APROBADA_PARA_DOCUMENTO' ? 'Aprobación contractual registrada' : null, $puedeConsultarVigente ? 'PDF vigente generado' : null, Gate::allows('viewDocument', $contrato) && $seguimiento ? 'Seguimiento registrado' : null])">
+            <div class="nexo-actions gap-3">
+            @can('update', $contrato)<x-nexo-acceso href="#condiciones" titulo="Completar condiciones" />@endcan
+            @can('decide', $contrato)<x-nexo-acceso href="#decision" titulo="Revisar contratación" />@endcan
+            @can('view', $contrato->respaldo)<x-nexo-acceso :href="route('respaldos.show', $contrato->respaldo->tramite)" titulo="Consultar respaldo" :codigo="$contrato->respaldo->tramite->codigo" />@endcan
+            @if($contrato->asignacion->solicitud && Gate::allows('view', $contrato->asignacion->solicitud))
+                <x-nexo-acceso :href="route('solicitudes-respaldo.show', $contrato->asignacion->solicitud)" titulo="Consultar solicitud de respaldo" :codigo="$contrato->asignacion->solicitud->tramite->codigo" />
+            @endif
+            @if(Gate::allows('viewReceived', [\App\Models\SolicitudRespaldo::class, $contrato->unidadReceptora]))
+                <x-nexo-acceso :href="route('solicitudes-respaldo.recibidas')" titulo="Respaldos recibidos de mi unidad" />
+            @endif
+            @if(Gate::allows('viewDocument', $contrato) || Gate::allows('viewSharedDocuments', $contrato))<x-nexo-acceso href="#documentacion" titulo="Documentación contractual" />@endif
+            </div>
+        </x-proceso-contexto>
         <section class="nexo-panel grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <h3 class="font-semibold sm:col-span-2">Antecedentes de la contratación</h3>
             <p><strong>Contrato:</strong> {{ $contrato->tramite->codigo }} · {{ $contrato->tramite->estadoTramite->nombre }}</p>
@@ -28,7 +55,7 @@
                 <label>Buscar persona registrada por RUT o nombre <input class="rounded border" name="buscar_candidato" value="{{ $termino }}" minlength="2" required></label>
                 <button class="rounded bg-gray-700 px-3 py-2 text-white">Buscar</button>
             </form>
-            <form method="POST" action="{{ route('contratos-respaldo.update', $contrato) }}" class="nexo-panel grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
+            <form id="condiciones" method="POST" action="{{ route('contratos-respaldo.update', $contrato) }}" class="nexo-panel grid gap-4 sm:grid-cols-2">@csrf @method('PUT')
                 <h3 class="font-semibold sm:col-span-2">Condiciones contractuales</h3>
                 <label class="block">Desde <input class="rounded border" type="date" name="fecha_desde" value="{{ old('fecha_desde', $contrato->fecha_desde?->toDateString()) }}" required></label>
                 <label class="block">Hasta <input class="rounded border" type="date" name="fecha_hasta" value="{{ old('fecha_hasta', $contrato->fecha_hasta?->toDateString()) }}" required></label>
@@ -66,7 +93,7 @@
         @endcan
         @can('send', $contrato)<form method="POST" action="{{ route('contratos-respaldo.send', $contrato) }}">@csrf <button class="nexo-action">Enviar a Gestión de Personas</button></form>@endcan
         @can('decide', $contrato)
-            <form method="POST" action="{{ route('contratos-respaldo.decide', $contrato) }}" class="space-y-2 nexo-panel">@csrf
+            <form id="decision" method="POST" action="{{ route('contratos-respaldo.decide', $contrato) }}" class="space-y-2 nexo-panel">@csrf
                 <h3 class="font-semibold">Decisión de Gestión de Personas</h3>
                 <label class="block">Grado E.U.S., si corresponde <input class="rounded border" type="number" min="1" max="65535" name="grado_eus" value="{{ $contrato->grado_eus }}"></label>
                 <label class="block">Motivo de devolución <textarea class="block w-full rounded border" name="motivo"></textarea></label>
@@ -84,25 +111,63 @@
             </form>
         @endcan
         @can('viewDocument', $contrato)
-            <section class="space-y-3 nexo-panel">
+            <section id="documentacion" class="space-y-3 nexo-panel">
                 <h3 class="font-semibold">Memorándum y seguimiento documental</h3>
                 <p class="text-sm text-amber-800">La plantilla de pruebas está marcada NO OFICIAL. El PDF firmado registrado no formaliza la contratación ni consume el respaldo.</p>
-                @foreach($contrato->tramite->documentosGenerados as $documento)
-                    <p class="border-t pt-2">Versión {{ $documento->version }} · {{ $documento->status }} · {{ $documento->plantilla->nombre }} · {{ $documento->generated_at->format('d-m-Y H:i') }}
-                        <a class="nexo-link" href="{{ route('contratos-respaldo.documentos.view', [$contrato, $documento]) }}">Ver PDF</a>
-                    </p>
-                @endforeach
-                @if($contrato->firmaRegistrada)
-                    <p><strong>Firma declarada:</strong> {{ $contrato->firmaRegistrada->autoridad_declarada }} · {{ $contrato->firmaRegistrada->fecha_firma_declarada->format('d-m-Y') }} · <a class="nexo-link" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $contrato->firmaRegistrada->adjunto]) }}">PDF registrado</a></p>
-                    <p class="font-semibold">Formalización y consumo pendientes de definición institucional.</p>
+                @php
+                    $memorandos = $contrato->tramite->documentosGenerados->sortByDesc('version');
+                    $ultima = $memorandos->first();
+                    $firma = $contrato->firmaRegistrada;
+                    $versionFirmada = $firma ? $memorandos->find($firma->documento_generado_id) : null;
+                @endphp
+                @if($firma)
+                    <div class="rounded-lg border border-brand-primary/40 bg-slate-50 p-4 space-y-2">
+                        <h4 class="font-semibold text-brand-primary-dark">Evidencia de firma declarada registrada @if($versionFirmada && $versionFirmada->status !== 'VIGENTE') · Histórica @endif</h4>
+                        @if($versionFirmada)<p>Corresponde al memorándum · Versión {{ $versionFirmada->version }} ({{ $versionFirmada->status }}).</p>@endif
+                        <p><strong>Autoridad declarada:</strong> {{ $firma->autoridad_declarada }} · {{ $firma->fecha_firma_declarada->format('d-m-Y') }}</p>
+                        <x-nexo-documento-accion tipo="descargar" :href="route('contratos-respaldo.documentos.attachment', [$contrato, $firma->adjunto])">Descargar evidencia de firma</x-nexo-documento-accion>
+                        <p class="text-sm">Firma declarada, sin verificación criptográfica.</p>
+                    </div>
                 @endif
-                @foreach($contrato->tramite->historial->where('action_code', 'REGISTRAR_ENVIO_DOCDIGITAL') as $evento)
-                    <p>Seguimiento manual: {{ $evento->metadata['referencia'] ?? '' }} · {{ $evento->occurred_at?->format('d-m-Y H:i') }}
-                        @if(isset($evento->metadata['adjunto_id']))<a class="nexo-link" href="{{ route('contratos-respaldo.documentos.attachment', [$contrato, $evento->metadata['adjunto_id']]) }}">Archivo</a>@endif
-                    </p>
-                @endforeach
+                <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+                    <h4 class="font-semibold">Última versión generada @if($ultima?->status === 'VIGENTE') · Memorándum vigente @endif</h4>
+                    @if($ultima)
+                        @include('contratos-respaldo.version-documento', ['documento' => $ultima])
+                    @else
+                        <p class="text-sm text-slate-600">Aún no se ha generado un memorándum.</p>
+                    @endif
+                    @unless($memorandos->contains('status', 'VIGENTE'))
+                        <p class="text-sm font-medium text-amber-900">Sin memorándum vigente.</p>
+                    @endunless
+                </div>
+                @if($memorandos->count() > 1)
+                    <div class="space-y-2 border-t pt-3">
+                        <h4 class="font-semibold">Versiones anteriores (reemplazadas o anuladas)</h4>
+                        @foreach($memorandos->skip(1) as $documento)
+                            @include('contratos-respaldo.version-documento')
+                        @endforeach
+                    </div>
+                @endif
+                <div class="space-y-2 border-t pt-3">
+                    <h4 class="font-semibold">Evidencia de seguimiento DocDigital</h4>
+                    @forelse($contrato->tramite->historial->where('action_code', 'REGISTRAR_ENVIO_DOCDIGITAL') as $evento)
+                        @php($versionSeguimiento = $memorandos->find($evento->metadata['documento_generado_id'] ?? null))
+                        <div class="space-y-2 rounded-lg border border-slate-200 p-3">
+                            <p>Seguimiento manual: {{ $evento->metadata['referencia'] ?? '' }} · {{ $evento->occurred_at?->format('d-m-Y H:i') }}
+                                @if($versionSeguimiento) · Memorándum versión {{ $versionSeguimiento->version }} ({{ $versionSeguimiento->status }}) @endif
+                            </p>
+                            @if(isset($evento->metadata['adjunto_id']))<x-nexo-documento-accion tipo="descargar" :href="route('contratos-respaldo.documentos.attachment', [$contrato, $evento->metadata['adjunto_id']])">Descargar evidencia de seguimiento</x-nexo-documento-accion>@endif
+                        </div>
+                    @empty
+                        <p class="text-sm text-slate-600">Sin seguimiento registrado.</p>
+                    @endforelse
+                </div>
+                <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <h4 class="font-semibold">Formalización definitiva pendiente</h4>
+                    <p>Formalización y consumo pendientes de definición institucional.</p>
+                </div>
                 @can('document', $contrato)
-                    <a class="nexo-link" href="{{ route('contratos-respaldo.documentos.preview', $contrato) }}" target="_blank" rel="noopener">Previsualizar memorándum</a>
+                    <x-nexo-documento-accion :href="route('contratos-respaldo.documentos.preview', $contrato)" target="_blank" rel="noopener">Previsualizar memorándum</x-nexo-documento-accion>
                     <form method="POST" action="{{ route('contratos-respaldo.documentos.generate', $contrato) }}" class="space-y-2">@csrf
                         <label class="block">Motivo de nueva versión <input class="w-full rounded border" name="observacion" maxlength="2000"></label>
                         <button class="nexo-action">Generar versión PDF</button>
@@ -127,6 +192,31 @@
                         <button class="rounded bg-amber-600 px-3 py-2 text-white">Devolver para revisión contractual</button>
                     </form>
                 @endcan
+            </section>
+        @elsecan('viewSharedDocuments', $contrato)
+            <section id="documentacion" class="space-y-3 nexo-panel">
+                <h3 class="font-semibold">Documentación contractual</h3>
+                @if($firmaVisible && $puedeConsultarVigente)
+                    <div class="rounded-lg border border-brand-primary/40 bg-slate-50 p-4 space-y-2">
+                        <h4 class="font-semibold text-brand-primary-dark">Evidencia de firma declarada registrada</h4>
+                        <p>Corresponde al memorándum · Versión {{ $vigente->version }} (VIGENTE).</p>
+                        <p>Fecha de firma declarada: {{ $contrato->firmaRegistrada->fecha_firma_declarada->format('d-m-Y') }}.</p>
+                        <x-nexo-documento-accion tipo="descargar" :href="route('contratos-respaldo.documentos.attachment', [$contrato, $contrato->firmaRegistrada->adjunto])">Descargar evidencia de firma</x-nexo-documento-accion>
+                        <p class="text-sm">Firma declarada, sin verificación criptográfica.</p>
+                    </div>
+                @endif
+                <div class="rounded-lg border border-slate-200 p-3 space-y-2">
+                    <h4 class="font-semibold">Memorándum vigente</h4>
+                    @if($puedeConsultarVigente)
+                        @include('contratos-respaldo.version-documento', ['documento' => $vigente])
+                    @else
+                        <p class="text-sm text-slate-600">Sin memorándum vigente disponible para consulta.</p>
+                    @endif
+                </div>
+                <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <h4 class="font-semibold">Formalización definitiva pendiente</h4>
+                    <p>La contratación aún requiere formalización definitiva antes de consumir el respaldo o incorporar a la persona.</p>
+                </div>
             </section>
         @endcan
         <section class="nexo-panel"><h3 class="font-semibold">Historial</h3>@foreach($contrato->tramite->historial as $evento)<div class="mt-3 border-l-2 border-brand-primary/30 pl-4 py-2"><p>{{ $evento->occurred_at?->format('d-m-Y H:i') }} · {{ $evento->usuario?->name ?? 'Usuario no disponible' }} · {{ $evento->action_code }} · {{ $evento->estadoDestino?->nombre ?? 'Estado no disponible' }}</p>@if(filled($evento->observation))<p class="whitespace-pre-wrap">{{ $evento->observation }}</p>@endif</div>@endforeach</section>

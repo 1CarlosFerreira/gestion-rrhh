@@ -36,12 +36,16 @@ class SolicitudRespaldoController extends Controller
     {
         abort_unless($request->user()->can('solicitudes_respaldo.crear'), 403);
         $unidades = $accesos->unidadesAccesibles($request->user(), now());
+        $entrada = $request->validate(['ausencia' => ['nullable', 'integer', 'min:1']]);
         $ausencias = TramiteAusencia::query()->with('tramite')->whereHas('tramite.estadoTramite', fn ($q) => $q->where('codigo', 'APROBADA'))
             ->whereHas('tramite', fn ($q) => $q->whereIn('unidad_organizacional_id', $unidades->pluck('id')))
+            ->when(isset($entrada['ausencia']), fn ($q) => $q->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$entrada['ausencia']]))
             ->latest('id')->limit(50)->get()
             ->filter(fn ($ausencia) => Gate::forUser($request->user())->allows('ver-historial-ausencia', $ausencia->tramite));
 
-        return view('solicitudes-respaldo.form', compact('unidades', 'ausencias'));
+        $ausenciaInicial = $ausencias->firstWhere('id', $entrada['ausencia'] ?? null);
+
+        return view('solicitudes-respaldo.form', compact('unidades', 'ausencias', 'ausenciaInicial'));
     }
 
     public function store(GuardarSolicitudRespaldoRequest $request, GestionarSolicitudesRespaldo $accion): RedirectResponse

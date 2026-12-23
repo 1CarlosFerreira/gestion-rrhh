@@ -27,6 +27,7 @@
                 <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><p class="font-semibold">Corrija lo siguiente. Los cambios pendientes todavía no se han guardado:</p><ul class="mt-2 list-disc pl-5">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
 
+            @if($tramite) @include('ausencias.partials.continuidad') @endif
             <form id="ausencia-form" method="POST" action="{{ $tramite ? route('ausencias.update', $tramite) : route('ausencias.store') }}"
                 x-data="{
                     contexto: @js($solicitanteInicial), unidad: @js($dotacionInicial), fecha: @js($fechaInicial),

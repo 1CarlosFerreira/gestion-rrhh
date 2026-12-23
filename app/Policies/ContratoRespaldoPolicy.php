@@ -3,7 +3,9 @@
 namespace App\Policies;
 
 use App\Models\ContratoRespaldo;
+use App\Models\DocumentoGenerado;
 use App\Models\RespaldoAsignacion;
+use App\Models\TramiteAdjunto;
 use App\Models\User;
 use App\Services\Accesos\AccesoOperativoService;
 
@@ -77,5 +79,53 @@ class ContratoRespaldoPolicy
     public function viewDocument(User $actor, ContratoRespaldo $contrato): bool
     {
         return $this->reviewAny($actor);
+    }
+
+    public function viewSharedDocuments(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $actor->active && $actor->hasRole('Solicitante')
+            && $actor->can('contratos_respaldo.consultar_documentos')
+            && $actor->can('contratos_respaldo.ver')
+            && $this->accesos->tieneAcceso($actor, $contrato->unidadReceptora, now());
+    }
+
+    public function viewGeneratedDocument(User $actor, ContratoRespaldo $contrato, DocumentoGenerado $documento): bool
+    {
+        if ($documento->tramite_id !== $contrato->tramite_id
+            || $documento->adjunto === null
+            || $documento->adjunto->tramite_id !== $contrato->tramite_id
+            || $documento->adjunto->mime_type !== 'application/pdf') {
+            return false;
+        }
+
+        if ($this->viewDocument($actor, $contrato)) {
+            return true;
+        }
+
+        return $this->viewSharedDocuments($actor, $contrato)
+            && $documento->status === 'VIGENTE'
+            && $contrato->tramite->estadoTramite?->codigo === 'APROBADA_PARA_DOCUMENTO'
+            && $contrato->candidato !== null
+            && ($documento->metadata['candidato']['rut'] ?? null) === $contrato->candidato->rut
+            && $documento->adjunto->status === 'ACTIVO';
+    }
+
+    public function viewDocumentAttachment(User $actor, ContratoRespaldo $contrato, TramiteAdjunto $adjunto): bool
+    {
+        if ($adjunto->tramite_id !== $contrato->tramite_id || $adjunto->mime_type !== 'application/pdf') {
+            return false;
+        }
+
+        if ($this->viewDocument($actor, $contrato)) {
+            return true;
+        }
+
+        $firma = $contrato->firmaRegistrada;
+
+        return $this->viewSharedDocuments($actor, $contrato)
+            && $adjunto->status === 'ACTIVO'
+            && $firma !== null && $firma->adjunto_id === $adjunto->id
+            && $firma->documento !== null
+            && $this->viewGeneratedDocument($actor, $contrato, $firma->documento);
     }
 }

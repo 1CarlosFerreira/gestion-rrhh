@@ -66,10 +66,14 @@ class ContratoDocumentoController extends Controller
 
     public function document(ContratoRespaldo $contrato, DocumentoGenerado $documento): StreamedResponse
     {
-        Gate::authorize('viewDocument', $contrato);
+        Gate::authorize('viewGeneratedDocument', [$contrato, $documento]);
         abort_unless($documento->tramite_id === $contrato->tramite_id, 404);
         $adjunto = $documento->adjunto;
         abort_unless($adjunto !== null && Storage::disk('private')->exists($adjunto->storage_path), 404);
+
+        if (request()->boolean('descargar')) {
+            return Storage::disk('private')->download($adjunto->storage_path, $adjunto->original_name, ['Cache-Control' => 'no-store, private']);
+        }
 
         return Storage::disk('private')->response($adjunto->storage_path, $adjunto->original_name, [
             'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$adjunto->original_name.'"',
@@ -79,7 +83,7 @@ class ContratoDocumentoController extends Controller
 
     public function attachment(ContratoRespaldo $contrato, TramiteAdjunto $adjunto): StreamedResponse
     {
-        Gate::authorize('viewDocument', $contrato);
+        Gate::authorize('viewDocumentAttachment', [$contrato, $adjunto]);
         abort_unless($adjunto->tramite_id === $contrato->tramite_id && $adjunto->mime_type === 'application/pdf'
             && Storage::disk('private')->exists($adjunto->storage_path), 404);
 

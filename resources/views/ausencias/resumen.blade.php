@@ -6,6 +6,7 @@
 
     <div class="nexo-module py-8">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            @include('ausencias.partials.continuidad')
             <div class="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
                 <dl class="grid gap-5 sm:grid-cols-2">
                     <div><dt class="text-sm font-medium text-gray-600">Código</dt><dd class="mt-1 text-gray-900">{{ $tramite->codigo }}</dd></div>

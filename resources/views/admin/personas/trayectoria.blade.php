@@ -11,10 +11,10 @@
                     <span @class(['mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-emerald-100 text-emerald-900' => $persona->active, 'bg-slate-100 text-slate-700' => ! $persona->active])>{{ $persona->active ? 'Identidad activa' : 'Identidad inactiva' }}</span>
                 </div>
             </div>
-            <p class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Los contratos pendientes no constituyen dotación. La incorporación contractual permanece bloqueada hasta resolver DF060.</p>
+            <p class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Los contratos pendientes no constituyen dotación. La incorporación requiere que la contratación se formalice mediante el procedimiento institucional correspondiente.</p>
         </header>
         <nav aria-label="Secciones de la hoja de vida" class="nexo-section-nav">
-            <a href="#dotacion">Dotación</a><a href="#contratos">Contrataciones</a><a href="#ausencias">Ausencias</a><a href="#reemplazos">Reemplazos</a><a href="#trayectoria">Línea temporal</a>
+            <a href="#dotacion">Dotación</a><a href="#contratos">Contrataciones</a><a href="#ausencias">Ausencias</a><a href="#reemplazos">Reemplazos</a><a href="#documentos">Documentos</a><a href="#trayectoria">Línea temporal</a>
         </nav>
         <section id="dotacion" class="nexo-panel">
             <h2 class="text-lg font-semibold">Unidades de desempeño y vínculos</h2>
@@ -34,7 +34,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-mono font-semibold">{{ $contrato->tramite->codigo }}</h3><x-status-badge :estado="$contrato->tramite->estadoTramite" /></div>
                     <p class="text-sm">{{ $contrato->unidadReceptora->nombre }} · {{ $contrato->cargo ?? 'Condiciones pendientes' }}</p>
                     <p class="text-sm text-gray-600">{{ $contrato->fecha_desde?->format('d/m/Y') ?? 'Sin inicio' }} a {{ $contrato->fecha_hasta?->format('d/m/Y') ?? 'sin término' }} · No constituye dotación</p>
-                    <a class="text-sm nexo-link" href="{{ route('contratos-respaldo.show', $contrato) }}">Ver contrato</a>
+                    <x-nexo-acceso class="mt-2" :href="route('contratos-respaldo.show', $contrato)" titulo="Ver contrato" :codigo="$contrato->tramite->codigo" />
                 </article>
             @empty <p class="mt-3 text-sm text-gray-500">Sin contrataciones visibles.</p> @endforelse
             {{ $contratosPagina->links() }}
@@ -58,6 +58,68 @@
                 </article>
             @empty <p class="mt-3 text-sm text-gray-500">Sin reemplazos visibles.</p> @endforelse
             {{ $reemplazosPagina->links() }}
+        </section>
+        <section id="documentos" class="nexo-panel">
+            <h2 class="text-lg font-semibold">Expediente documental</h2>
+            <p class="text-sm text-slate-600">Documentos relacionados con esta persona que puede consultar. La firma declarada no acredita formalización definitiva.</p>
+            @forelse($documentos as $expediente)
+                <article class="mt-4 rounded-lg border border-slate-200 p-4 space-y-3">
+                    <h3 class="font-semibold text-slate-900">Trámite {{ $expediente->first()['codigo'] }}</h3>
+                    @if($expediente->contains('categoria', 'memorandum'))
+                        @php
+                            $memorandos = $expediente->where('categoria', 'memorandum')->sortByDesc('version');
+                            $ultima = $memorandos->first();
+                            $firmas = $expediente->where('categoria', 'firma');
+                            $seguimientos = $expediente->where('categoria', 'seguimiento');
+                        @endphp
+                        @foreach($firmas as $documento)
+                            <div class="rounded-lg border border-brand-primary/40 bg-slate-50 p-3">
+                                <h4 class="font-semibold text-brand-primary-dark">Evidencia de firma declarada registrada @if($documento['estado'] !== 'VIGENTE') · Histórica @endif</h4>
+                                <p class="text-sm">Corresponde al memorándum · Versión {{ $documento['version'] }} ({{ $documento['estado'] }}).</p>
+                                <p class="text-sm">Fecha de firma declarada: {{ $documento['fecha_firma']?->format('d/m/Y') }}.</p>
+                                @include('admin.personas.partials.documento-expediente')
+                            </div>
+                        @endforeach
+                        <div class="rounded-lg border border-slate-200 p-3">
+                            <h4 class="font-semibold">Última versión generada para esta persona @if($ultima['estado'] === 'VIGENTE') · Memorándum vigente @endif</h4>
+                            @if(!$memorandos->contains('estado', 'VIGENTE'))
+                                <p class="text-sm font-medium text-amber-900">Sin memorándum vigente asociado a esta persona.</p>
+                            @endif
+                            @php($documento = $ultima)
+                            @include('admin.personas.partials.documento-expediente')
+                        </div>
+                        @if($memorandos->count() > 1)
+                            <div class="space-y-2">
+                                <h4 class="font-semibold">Versiones anteriores (reemplazadas o anuladas)</h4>
+                                @foreach($memorandos->skip(1) as $documento)
+                                    @include('admin.personas.partials.documento-expediente')
+                                @endforeach
+                            </div>
+                        @endif
+                        @if($ultima['interno'])
+                        <div class="space-y-2 border-t pt-3">
+                            <h4 class="font-semibold">Evidencia de seguimiento DocDigital</h4>
+                            @forelse($seguimientos as $documento)
+                                @include('admin.personas.partials.documento-expediente')
+                            @empty
+                                <p class="text-sm text-slate-600">Sin evidencia de seguimiento visible.</p>
+                            @endforelse
+                        </div>
+                        @endif
+                        <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                            <h4 class="font-semibold">Formalización definitiva pendiente</h4>
+                            <p>La firma declarada está sujeta a acreditación institucional. La formalización, el consumo del respaldo y la incorporación permanecen pendientes.</p>
+                        </div>
+                    @else
+                        @foreach($expediente as $documento)
+                            @include('admin.personas.partials.documento-expediente')
+                        @endforeach
+                    @endif
+                </article>
+            @empty
+                <p class="mt-3 text-sm text-slate-600">No hay documentos disponibles para su consulta.</p>
+            @endforelse
+            {{ $documentos->links() }}
         </section>
         <section id="trayectoria" class="nexo-panel">
             <h2 class="text-lg font-semibold">Línea temporal de registros visibles</h2>

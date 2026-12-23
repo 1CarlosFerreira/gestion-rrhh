@@ -52,8 +52,8 @@ class ContratoRespaldoController extends Controller
             'tramite.estadoTramite', 'tramite.creador', 'tramite.historial.usuario', 'tramite.historial.estadoDestino',
             'unidadReceptora', 'asignacion.solicitud.tramite.creador', 'asignacion.version',
             'respaldo.tramite', 'candidato', 'estamento', 'profesion', 'calidadContractual',
-            'reservasRespaldo', 'reservasPersona', 'tramite.documentosGenerados.plantilla',
-            'firmaRegistrada.adjunto',
+            'reservasRespaldo', 'reservasPersona', 'tramite.documentosGenerados.plantilla', 'tramite.documentosGenerados.adjunto',
+            'firmaRegistrada.adjunto', 'firmaRegistrada.documento.adjunto',
         ]);
         $estamentos = Estamento::query()->where('activo', true)->orderBy('nombre')->get();
         $profesiones = Profesion::query()->where('activo', true)->orderBy('nombre')->get();

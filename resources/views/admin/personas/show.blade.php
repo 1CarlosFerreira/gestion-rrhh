@@ -53,7 +53,7 @@
                         @endcan
                         <a href="{{ route('admin.personas.index') }}" class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Volver al listado</a>
                         @if(auth()->user()->can('dotacion.ver'))
-                            <a href="{{ route('admin.personas.trayectoria', $persona) }}" class="text-sm font-medium text-brand-primary-dark hover:underline">Ver hoja de vida</a>
+                            <x-nexo-acceso :href="route('admin.personas.trayectoria', $persona)" titulo="Ver hoja de vida y documentos" />
                         @endif
                     </div>
                 </div>

@@ -11,6 +11,7 @@ use App\Models\TramiteReemplazo;
 use App\Policies\TramiteAusenciaPolicy;
 use App\Policies\TramiteReemplazoPolicy;
 use App\Services\Alcances\AlcanceFuncionalUnidadResolver;
+use App\Services\Trayectoria\ConsultarDocumentosPersona;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -82,6 +83,8 @@ class TrayectoriaPersonaController extends Controller
         $eventos = DB::query()->fromSub($inicioVinculo->unionAll($inicioAusencia)->unionAll($inicioContrato)->unionAll($inicioReemplazo), 'eventos')
             ->whereNotNull('fecha')->orderByDesc('fecha')->orderBy('tipo')->orderByDesc('id')->paginate(20, ['*'], 'eventos');
 
-        return view('admin.personas.trayectoria', compact('persona', 'vinculos', 'ausenciasPagina', 'contratosPagina', 'reemplazosPagina', 'eventos'));
+        $documentos = app(ConsultarDocumentosPersona::class)->consultar($persona, $ausenciaIds, $reemplazoIds);
+
+        return view('admin.personas.trayectoria', compact('documentos', 'persona', 'vinculos', 'ausenciasPagina', 'contratosPagina', 'reemplazosPagina', 'eventos'));
     }
 }
