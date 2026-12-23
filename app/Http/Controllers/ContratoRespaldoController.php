@@ -13,7 +13,6 @@ use App\Models\RespaldoAsignacion;
 use App\Services\Accesos\AccesoOperativoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -24,13 +23,15 @@ class ContratoRespaldoController extends Controller
         Gate::authorize('viewAny', ContratoRespaldo::class);
         $gp = Gate::allows('reviewAny', ContratoRespaldo::class);
         $ids = $accesos->unidadesAccesibles($request->user(), now())->pluck('id');
+        $filtros = $request->validate(['asignacion' => ['nullable', 'integer', 'min:1']]);
         $contratos = ContratoRespaldo::query()->with(['tramite.estadoTramite', 'unidadReceptora'])
             ->when(! $gp, fn ($q) => $q->whereIn('unidad_receptora_id', $ids))
-            ->orderByDesc('id')->paginate(20);
+            ->when($filtros['asignacion'] ?? null, fn ($q, $id) => $q->where('asignacion_id', $id))
+            ->orderByDesc('id')->paginate(20)->withQueryString();
         $asignaciones = $request->user()->can('contratos_respaldo.crear')
             ? RespaldoAsignacion::query()->with(['respaldo.tramite', 'unidadReceptora'])
-                ->whereNull('liberado_at')->whereIn('unidad_receptora_id', $ids)
-                ->whereNotIn('id', DB::table('reservas_contrato_respaldo_activas')->select('asignacion_id'))
+                ->elegiblesParaContratacion()->whereIn('unidad_receptora_id', $ids)
+                ->when($filtros['asignacion'] ?? null, fn ($q, $id) => $q->whereKey($id))
                 ->orderByDesc('id')->limit(50)->get() : collect();
 
         return view('contratos-respaldo.index', compact('contratos', 'asignaciones', 'gp'));

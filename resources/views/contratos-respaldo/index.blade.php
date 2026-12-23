@@ -1,6 +1,8 @@
 <x-app-layout>
     <x-slot name="header"><h2 class="text-xl font-semibold text-slate-900">Contratos desde respaldos</h2></x-slot>
     <div class="nexo-module mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        @can('solicitudes_respaldo.ver_recibidas')<a class="nexo-link" href="{{ route('solicitudes-respaldo.recibidas') }}">Ver respaldos recibidos</a>@endcan
+        @if(request()->filled('asignacion'))<a class="nexo-link ml-3" href="{{ route('contratos-respaldo.index') }}">Ver todas las contrataciones</a>@endif
         @if ($errors->any()) <p class="rounded bg-red-50 p-3">{{ $errors->first() }}</p> @endif
         @if ($asignaciones->isNotEmpty())
             <section class="nexo-panel"><h3 class="font-semibold">Asignaciones elegibles</h3>

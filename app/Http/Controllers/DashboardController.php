@@ -26,6 +26,7 @@ class DashboardController extends Controller
             $actor->can('crear-reemplazo') ? ['Nuevo reemplazo', route('reemplazos.create')] : null,
             $actor->can('viewAny', RespaldoAdministrativo::class) ? ['Banco de respaldos', route('respaldos.index')] : null,
             $actor->can('viewAny', SolicitudRespaldo::class) ? ['Solicitudes de respaldo', route('solicitudes-respaldo.index')] : null,
+            $actor->active && $actor->can('solicitudes_respaldo.ver_recibidas') ? ['Respaldos recibidos', route('solicitudes-respaldo.recibidas')] : null,
             $actor->can('viewAny', ContratoRespaldo::class) ? ['Contrataciones', route('contratos-respaldo.index')] : null,
             $actor->can('admin.usuarios') ? ['Usuarios', route('admin.usuarios.index')] : null,
             $actor->can('admin.roles_permisos') ? ['Roles y permisos', route('admin.roles-permisos.index')] : null,

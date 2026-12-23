@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class RespaldoAsignacion extends Model
@@ -42,6 +44,23 @@ class RespaldoAsignacion extends Model
     public function unidadReceptora(): BelongsTo
     {
         return $this->belongsTo(UnidadOrganizacional::class, 'unidad_receptora_id');
+    }
+
+    public function contratoActivo(): HasOne
+    {
+        return $this->hasOne(ContratoRespaldo::class, 'asignacion_id')
+            ->whereHas('reservasRespaldo', fn (Builder $q) => $q->whereNull('liberado_at'));
+    }
+
+    public function scopeElegiblesParaContratacion(Builder $query): Builder
+    {
+        return $query->whereNull('respaldo_asignaciones.liberado_at')
+            ->whereHas('respaldo', fn (Builder $q) => $q->whereColumn('respaldos_administrativos.version_vigente_id', 'respaldo_asignaciones.version_id'))
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('respaldo_asignaciones_activas')
+                ->whereColumn('respaldo_asignaciones_activas.respaldo_id', 'respaldo_asignaciones.respaldo_id')
+                ->whereColumn('respaldo_asignaciones_activas.asignacion_id', 'respaldo_asignaciones.id'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('reservas_contrato_respaldo_activas')
+                ->whereColumn('reservas_contrato_respaldo_activas.respaldo_id', 'respaldo_asignaciones.respaldo_id'));
     }
 
     protected function casts(): array

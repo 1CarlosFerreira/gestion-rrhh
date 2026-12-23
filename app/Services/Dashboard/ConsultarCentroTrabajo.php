@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\ContratoRespaldo;
 use App\Models\RespaldoAdministrativo;
+use App\Models\RespaldoAsignacion;
 use App\Models\SolicitudRespaldo;
 use App\Models\Tramite;
 use App\Models\User;
@@ -34,14 +35,29 @@ class ConsultarCentroTrabajo
     private function consulta(User $actor, bool $tareas, array $filtros): Builder
     {
         $query = Tramite::query()->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia', 'respaldoAdministrativo', 'solicitudRespaldo', 'contratoRespaldo']);
+        $query->select('tramites.*')->selectRaw('tramites.unidad_organizacional_id as unidad_trabajo_id');
         if (! $actor->active) {
             return $query->whereRaw('1 = 0');
         }
 
         $unidades = $this->accesos->unidadesAccesibles($actor, now())->pluck('id');
         $unidadesReemplazos = $this->alcanceReemplazos->unidadesAutorizadas($actor, today())->pluck('id');
-        $query->where(function (Builder $visible) use ($actor, $tareas, $unidades, $unidadesReemplazos): void {
+        $puedeIniciar = $tareas && $actor->can('solicitudes_respaldo.ver_recibidas') && $actor->can('viewAny', ContratoRespaldo::class) && $actor->can('contratos_respaldo.crear');
+        $elegibles = fn ($q) => $q->elegiblesParaContratacion()->whereIn('respaldo_asignaciones.unidad_receptora_id', $unidades);
+        $unidadSql = 'tramites.unidad_organizacional_id';
+        $unidadBindings = [];
+        if ($puedeIniciar) {
+            $receptora = $elegibles(RespaldoAsignacion::query())->whereHas('respaldo', fn (Builder $q) => $q->whereColumn('respaldos_administrativos.tramite_id', 'tramites.id'))->select('respaldo_asignaciones.unidad_receptora_id')->limit(1);
+            $unidadSql = 'COALESCE(('.$receptora->toSql().'), tramites.unidad_organizacional_id)';
+            $unidadBindings = $receptora->getBindings();
+            $query->select('tramites.*')->selectRaw($unidadSql.' as unidad_trabajo_id', $unidadBindings)
+                ->with(['respaldoAdministrativo.asignaciones' => fn ($q) => $elegibles($q)->with('unidadReceptora')]);
+        }
+        $query->where(function (Builder $visible) use ($actor, $tareas, $unidades, $unidadesReemplazos, $puedeIniciar, $elegibles): void {
             $visible->whereRaw('1 = 0');
+            if ($puedeIniciar) {
+                $visible->orWhereHas('respaldoAdministrativo.asignaciones', $elegibles);
+            }
             $bandejas = $tareas
                 ? array_filter([
                     $actor->hasRole('Solicitante') && $actor->can('ausencias.editar') ? 'por_completar' : null,
@@ -94,7 +110,7 @@ class ConsultarCentroTrabajo
                                 ->whereHas('contratoRespaldo', fn (Builder $v) => $v->whereDoesntHave('firmaRegistrada')));
                         }
                         if ($actor->can('contratos_respaldo.editar')) {
-                            $c->orWhereHas('estadoTramite', fn (Builder $e) => $e->where('codigo', 'DEVUELTA_PARA_CORRECCION'));
+                            $c->orWhereHas('estadoTramite', fn (Builder $e) => $e->whereIn('codigo', ['BORRADOR', 'DEVUELTA_PARA_CORRECCION']));
                         }
                     })));
             }
@@ -130,9 +146,16 @@ class ConsultarCentroTrabajo
             }
         });
 
-        return $query->when($filtros['proceso'] ?? null, fn (Builder $q, string $v) => $q->whereHas('tipoTramite', fn (Builder $t) => $t->where('codigo', $v)))
+        return $query->when($filtros['proceso'] ?? null, fn (Builder $q, string $v) => $q->where(function (Builder $p) use ($v, $puedeIniciar, $elegibles): void {
+            $p->whereHas('tipoTramite', fn (Builder $t) => $t->where('codigo', $v));
+            if ($puedeIniciar && $v === 'CONTRATO_RESPALDO') {
+                $p->orWhereHas('respaldoAdministrativo.asignaciones', $elegibles);
+            } elseif ($puedeIniciar && $v === 'RESPALDO_ADMINISTRATIVO') {
+                $p->whereDoesntHave('respaldoAdministrativo.asignaciones', $elegibles);
+            }
+        }))
             ->when($filtros['estado'] ?? null, fn (Builder $q, string $v) => $q->whereHas('estadoTramite', fn (Builder $e) => $e->where('codigo', $v)))
-            ->when($filtros['unidad'] ?? null, fn (Builder $q, int $v) => $q->where('unidad_organizacional_id', $v))
+            ->when($filtros['unidad'] ?? null, fn (Builder $q, int $v) => $q->whereRaw($unidadSql.' = ?', [...$unidadBindings, $v]))
             ->when($filtros['codigo'] ?? null, fn (Builder $q, string $v) => $q->where('codigo', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $v).'%'))
             ->orderByDesc('updated_at')->orderByDesc('id');
     }

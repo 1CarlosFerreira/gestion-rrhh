@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\Respaldos\AdministrarRespaldo;
 use App\Actions\Respaldos\GestionarSolicitudesRespaldo;
 use App\Actions\Tramites\TransicionarTramite;
+use App\Models\ContratoRespaldo;
 use App\Models\EstadoTramite;
 use App\Models\Persona;
 use App\Models\RespaldoAdministrativo;
@@ -101,6 +102,43 @@ class SolicitudesRespaldoTest extends TestCase
         $this->actingAs($this->gp)->get(route('solicitudes-respaldo.recibidas'))->assertOk()->assertSee($primero->tramite->codigo)->assertSee('Liberar');
         $this->actingAs($this->gp)->post(route('solicitudes-respaldo.release', $directa), ['motivo' => 'Fin de necesidad ficticia'])->assertRedirect();
         $this->assertDatabaseCount('respaldo_asignaciones_activas', 1);
+    }
+
+    public function test_respaldo_parcialmente_asignado_permite_continuar_contratacion_sin_duplicar(): void
+    {
+        $accion = app(GestionarSolicitudesRespaldo::class);
+        $solicitud = $accion->crear($this->solicitante, $this->datos());
+        $accion->transitar($solicitud, $this->solicitante, 'ENVIAR');
+        $respaldo = $this->respaldo(1);
+        $unidadOrigen = UnidadOrganizacional::query()->whereKeyNot($this->unidad->id)->where('activo', true)->firstOrFail();
+        $respaldo->tramite->update(['unidad_organizacional_id' => $unidadOrigen->id]);
+        $asignacion = $accion->asignar($this->gp, $respaldo, $solicitud, $this->unidad->id, '2027-01-01', '2027-01-10', 'Cobertura parcial ficticia');
+        $codigo = $respaldo->tramite->codigo;
+        $iniciar = route('contratos-respaldo.index', ['asignacion' => $asignacion->id]);
+        $this->assertSame(1, $solicitud->saldoPendiente());
+        $this->assertDatabaseCount('contratos_respaldo', 0);
+        foreach ([route('solicitudes-respaldo.recibidas'), route('solicitudes-respaldo.show', $solicitud), route('trabajo.tareas', ['proceso' => 'CONTRATO_RESPALDO', 'unidad' => $this->unidad->id]), route('dashboard')] as $url) {
+            $this->actingAs($this->solicitante)->get($url)->assertOk()->assertSee($codigo)->assertSee('Iniciar contratación')->assertSee($iniciar, false)->assertDontSee('Origen Secreto');
+        }
+        $this->actingAs($this->solicitante)->get($iniciar)->assertOk()->assertSee($codigo)->assertSee('Crear borrador');
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas'))->assertOk()
+            ->assertViewHas('unidades', fn ($unidades) => $unidades->pluck('id')->all() === [$this->unidad->id]);
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas', ['unidad' => $unidadOrigen->id]))->assertOk()->assertDontSee($codigo);
+        $ajeno = User::factory()->create(['active' => true]);
+        $ajeno->assignRole('Solicitante');
+        $this->actingAs($ajeno)->get(route('trabajo.tareas'))->assertOk()->assertDontSee($codigo);
+        $this->actingAs($ajeno)->get($iniciar)->assertOk()->assertDontSee($codigo);
+        $this->actingAs($ajeno)->post(route('contratos-respaldo.store'), ['asignacion_id' => $asignacion->id])->assertForbidden();
+        $this->actingAs($this->solicitante)->post(route('contratos-respaldo.store'), ['asignacion_id' => $asignacion->id])->assertRedirect();
+        $contrato = ContratoRespaldo::query()->where('asignacion_id', $asignacion->id)->sole();
+        $this->actingAs($this->solicitante)->get(route('solicitudes-respaldo.recibidas'))->assertOk()->assertSee('Continuar contratación')->assertSee(route('contratos-respaldo.show', $contrato))->assertDontSee('Iniciar contratación');
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas', ['proceso' => 'CONTRATO_RESPALDO']))->assertOk()->assertSee($contrato->tramite->codigo)->assertDontSee($codigo)->assertSee('Continuar contratación');
+        $this->actingAs($this->solicitante)->get($iniciar)->assertOk()->assertSee($contrato->tramite->codigo)->assertDontSee('Crear borrador');
+        $this->actingAs($this->solicitante)->post(route('contratos-respaldo.store'), ['asignacion_id' => $asignacion->id])->assertSessionHasErrors();
+        $this->assertDatabaseCount('contratos_respaldo', 1);
+        $this->assertDatabaseCount('reservas_contrato_respaldo_activas', 1);
+        $this->assertDatabaseCount('respaldo_asignaciones_activas', 1);
+        $this->assertSame(1, $solicitud->saldoPendiente());
     }
 
     public function test_periodo_insuficiente_no_cubre_una_unidad_de_cantidad(): void

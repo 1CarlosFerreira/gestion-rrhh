@@ -37,6 +37,7 @@
         <section class="nexo-panel"><h3 class="font-semibold">Asignaciones</h3>
             @forelse($solicitud->asignaciones as $asignacion)
                 <div class="flex flex-wrap items-center gap-3 border-t py-3 text-sm"><span>{{ $asignacion->respaldo->tramite->codigo }} · {{ $asignacion->fecha_desde->format('d/m/Y') }} – {{ $asignacion->fecha_hasta->format('d/m/Y') }} · {{ $asignacion->liberado_at ? 'Liberada' : 'Activa' }}</span>
+                    @include('solicitudes-respaldo.continuidad-contrato')
                     @if($gp && !$asignacion->liberado_at)<form method="POST" action="{{ route('solicitudes-respaldo.release', $asignacion) }}" class="flex flex-wrap gap-2">@csrf<input class="rounded border-gray-300" name="motivo" placeholder="Motivo de liberación" required><button class="text-red-700 underline">Liberar</button></form>@endif
                 </div>
             @empty <p class="mt-2 text-sm text-gray-600">Aún no hay asignaciones.</p> @endforelse

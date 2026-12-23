@@ -72,12 +72,14 @@ class SolicitudRespaldoController extends Controller
     public function show(SolicitudRespaldo $solicitud): View
     {
         Gate::authorize('view', $solicitud);
-        $solicitud->load(['tramite.estadoTramite', 'tramite.historial', 'unidadSolicitante', 'unidadReceptora', 'asignaciones.respaldo.tramite', 'asignaciones.version']);
+        $solicitud->load(['tramite.estadoTramite', 'tramite.historial', 'unidadSolicitante', 'unidadReceptora', 'asignaciones.respaldo.tramite', 'asignaciones.version', 'asignaciones.unidadReceptora', 'asignaciones.contratoActivo.tramite.estadoTramite', 'asignaciones.contratoActivo.unidadReceptora']);
         $gp = Gate::allows('reviewAny', SolicitudRespaldo::class);
         $compatibles = $gp && $solicitud->tramite->estadoTramite?->codigo === 'ENVIADA_GESTION_PERSONAS'
             ? $this->compatibles($solicitud->fecha_desde->toDateString(), $solicitud->fecha_hasta->toDateString()) : collect();
 
-        return view('solicitudes-respaldo.show', compact('solicitud', 'gp', 'compatibles'));
+        $elegibles = RespaldoAsignacion::query()->elegiblesParaContratacion()->whereIn('id', $solicitud->asignaciones->modelKeys())->pluck('id');
+
+        return view('solicitudes-respaldo.show', compact('solicitud', 'gp', 'compatibles', 'elegibles'));
     }
 
     public function send(Request $request, SolicitudRespaldo $solicitud, GestionarSolicitudesRespaldo $accion): RedirectResponse
@@ -139,10 +141,11 @@ class SolicitudRespaldoController extends Controller
         abort_unless($request->user()->active && $request->user()->can('solicitudes_respaldo.ver_recibidas'), 403);
         $gp = Gate::allows('release', SolicitudRespaldo::class);
         $ids = $accesos->unidadesAccesibles($request->user(), now())->pluck('id');
-        $asignaciones = RespaldoAsignacion::query()->with(['respaldo.tramite', 'unidadReceptora', 'version'])
+        $asignaciones = RespaldoAsignacion::query()->with(['respaldo.tramite', 'unidadReceptora', 'version', 'contratoActivo.tramite.estadoTramite', 'contratoActivo.unidadReceptora'])
             ->when(! $gp, fn ($q) => $q->whereIn('unidad_receptora_id', $ids))->orderByDesc('id')->paginate(20);
+        $elegibles = RespaldoAsignacion::query()->elegiblesParaContratacion()->whereIn('id', $asignaciones->getCollection()->modelKeys())->pluck('id');
 
-        return view('solicitudes-respaldo.received', compact('asignaciones', 'gp'));
+        return view('solicitudes-respaldo.received', compact('asignaciones', 'gp', 'elegibles'));
     }
 
     public function release(MotivoSolicitudRespaldoRequest $request, RespaldoAsignacion $asignacion, GestionarSolicitudesRespaldo $accion): RedirectResponse

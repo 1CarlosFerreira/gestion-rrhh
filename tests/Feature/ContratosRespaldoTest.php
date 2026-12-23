@@ -192,6 +192,8 @@ class ContratosRespaldoTest extends TestCase
         $this->assertNull($contrato->candidato_persona_id);
         $this->assertDatabaseHas('reservas_contrato_respaldo_activas', ['asignacion_id' => $asignacion->id]);
         $this->assertDatabaseCount('reservas_contrato_persona_activas', 0);
+        $this->actingAs($this->solicitante)->get(route('solicitudes-respaldo.recibidas'))->assertOk()->assertSee('Continuar contratación')->assertSee(route('contratos-respaldo.show', $contrato))->assertDontSee('Iniciar contratación');
+        $this->actingAs($this->solicitante)->get(route('trabajo.tareas', ['proceso' => 'CONTRATO_RESPALDO']))->assertOk()->assertSee($contrato->tramite->codigo)->assertDontSee($tramite->codigo);
     }
 
     public function test_persona_nueva_normaliza_rut_y_rechaza_duplicidad_sin_escrituras_parciales(): void

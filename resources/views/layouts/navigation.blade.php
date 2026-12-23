@@ -13,7 +13,8 @@
         'GESTIÓN RRHH' => array_values(array_filter([
             $puedeAusencias ? ['Ausencias', route('ausencias.index'), 'calendario', request()->routeIs('ausencias.*')] : null,
             $user->can('viewAny', App\Models\RespaldoAdministrativo::class) ? ['Banco de respaldos', route('respaldos.index'), 'archivo', request()->routeIs('respaldos.*')] : null,
-            $user->can('viewAny', App\Models\SolicitudRespaldo::class) ? ['Solicitudes de respaldo', route('solicitudes-respaldo.index'), 'lista', request()->routeIs('solicitudes-respaldo.*')] : null,
+            $user->can('viewAny', App\Models\SolicitudRespaldo::class) ? ['Solicitudes de respaldo', route('solicitudes-respaldo.index'), 'lista', request()->routeIs('solicitudes-respaldo.*') && ! request()->routeIs('solicitudes-respaldo.recibidas')] : null,
+            $user->active && $user->can('solicitudes_respaldo.ver_recibidas') ? ['Respaldos recibidos', route('solicitudes-respaldo.recibidas'), 'archivo', request()->routeIs('solicitudes-respaldo.recibidas')] : null,
             $user->can('viewAny', App\Models\ContratoRespaldo::class) ? ['Contrataciones', route('contratos-respaldo.index'), 'documento', request()->routeIs('contratos-respaldo.*')] : null,
             $puedeReemplazos ? ['Reemplazos V2/V3', route($rutaReemplazos), 'personas', request()->routeIs('reemplazos.*', 'gestion-personas.reemplazos.*', 'admin.tramites.*') && ! request()->routeIs('reemplazos.create')] : null,
             $user->can('crear-reemplazo') ? ['Nueva solicitud de reemplazo', route('reemplazos.create'), 'agregar', request()->routeIs('reemplazos.create')] : null,
