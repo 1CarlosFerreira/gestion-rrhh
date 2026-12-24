@@ -77,6 +77,8 @@ class DocumentacionContratoTest extends TestCase
     public function test_previsualizacion_y_documentos_son_privados_y_no_escriben_consumo(): void
     {
         $route = route('contratos-respaldo.documentos.preview', $this->contrato);
+        $this->actingAs($this->gp)->get(route('contratos-respaldo.show', $this->contrato))
+            ->assertOk()->assertSee('Pendiente de generación')->assertSee('Generar documento')->assertDontSee('Motivo de nueva versión');
         $this->actingAs($this->gp)->get($route)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertDatabaseCount('documentos_generados', 0);
         $this->actingAs($this->solicitante)->get($route)->assertForbidden();
@@ -86,6 +88,19 @@ class DocumentacionContratoTest extends TestCase
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.generate', $this->contrato))->assertRedirect();
         $documento = DocumentoGenerado::query()->sole();
         $this->assertSame('CONTRATO_MEMORANDUM_NO_OFICIAL', $documento->plantilla->codigo);
+        $this->assertSame(4, $documento->plantilla->version);
+        $this->assertDatabaseHas('documento_plantillas', ['codigo' => 'CONTRATO_MEMORANDUM_NO_OFICIAL', 'version' => 3]);
+        $this->assertDatabaseHas('documento_plantillas', ['codigo' => 'CONTRATO_MEMORANDUM_NO_OFICIAL', 'version' => 2]);
+        $pagina = $this->actingAs($this->gp)->get(route('contratos-respaldo.show', $this->contrato))
+            ->assertOk()->assertSee('Memorándum vigente')->assertSee('Generar nueva versión')->assertDontSee('Pendiente de generación');
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($pagina->getContent());
+        $detalles = (new \DOMXPath($dom))->query('//details[summary[contains(., "Generar nueva versión")]]');
+        $this->assertSame(1, $detalles->length);
+        $this->assertFalse($detalles->item(0)->hasAttribute('open'));
+
+        $this->assertSame('Respaldo externo autorizado', $documento->metadata['respaldo']['origen']);
+        $this->assertDatabaseHas('documento_plantillas', ['codigo' => 'CONTRATO_MEMORANDUM_NO_OFICIAL', 'version' => 1]);
         $this->assertSame(1, $documento->version);
         $this->assertSame(hash('sha256', Storage::disk('private')->get($documento->adjunto->storage_path)), $documento->adjunto->sha256);
         $this->actingAs($this->gp)->get(route('contratos-respaldo.documentos.view', [$this->contrato, $documento]))->assertOk();
@@ -144,6 +159,8 @@ class DocumentacionContratoTest extends TestCase
         $urlVigente = route('contratos-respaldo.documentos.view', [$this->contrato, $segundo]);
         $this->actingAs($this->gp)->get($urlFirma)->assertOk();
         $this->actingAs($this->solicitante)->get($urlFirma)->assertOk();
+        $this->actingAs($this->solicitante)->get($urlFirma.'?visualizar=1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
         $this->actingAs($this->solicitante)->get($urlVigente)->assertOk();
         $this->actingAs($this->solicitante)->get($urlVigente.'?descargar=1')->assertDownload();
         $this->actingAs($this->solicitante)->get(route('contratos-respaldo.documentos.view', [$this->contrato, $primero]))->assertForbidden();
@@ -153,6 +170,8 @@ class DocumentacionContratoTest extends TestCase
         $admin = User::factory()->create(['active' => true]);
         $admin->assignRole('Administrador');
         $this->actingAs($admin)->get($urlFirma)->assertForbidden();
+        $this->actingAs($admin)->get($urlFirma.'?visualizar=1')->assertForbidden();
+
         $this->actingAs($admin)->get($urlVigente)->assertForbidden();
         $this->actingAs($this->solicitante)->get($url)->assertOk()
             ->assertSee('Memorándum generado')->assertSee($urlFirma)->assertSee($urlVigente)->assertDontSee('Evidencia de seguimiento DocDigital')

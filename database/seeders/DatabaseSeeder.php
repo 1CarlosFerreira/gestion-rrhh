@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             TiposDocumentoSeeder::class,
             DocumentoPlantillaReemplazoV2Seeder::class,
             DocumentoPlantillaContratoPruebaSeeder::class,
+            DocumentoPlantillaAusenciaPruebaSeeder::class,
             AdminUserSeeder::class,
         ]);
     }

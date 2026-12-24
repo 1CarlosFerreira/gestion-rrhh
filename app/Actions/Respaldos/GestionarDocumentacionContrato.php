@@ -6,11 +6,10 @@ use App\Models\ContratoFirmaRegistrada;
 use App\Models\ContratoRespaldo;
 use App\Models\DocumentoGenerado;
 use App\Models\DocumentoPlantilla;
-use App\Models\TipoDocumento;
 use App\Models\TramiteAdjunto;
 use App\Models\User;
+use App\Services\Documentos\EmitirPdfVersionado;
 use App\Services\Respaldos\TransaccionPeriodosTransitorios;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +21,7 @@ use Throwable;
 
 class GestionarDocumentacionContrato
 {
-    public function __construct(private readonly TransaccionPeriodosTransitorios $transaccion) {}
+    public function __construct(private readonly TransaccionPeriodosTransitorios $transaccion, private readonly EmitirPdfVersionado $emisor) {}
 
     public function previsualizar(ContratoRespaldo $contrato, User $actor): string
     {
@@ -32,7 +31,7 @@ class GestionarDocumentacionContrato
 
         $plantilla = $this->plantilla($contrato);
 
-        return $this->pdf($plantilla, $this->snapshot($contrato, $plantilla));
+        return $this->emisor->renderizar($plantilla, $this->snapshot($contrato, $plantilla));
     }
 
     public function generar(ContratoRespaldo $contrato, User $actor, ?string $observacion): DocumentoGenerado
@@ -45,38 +44,15 @@ class GestionarDocumentacionContrato
                 Gate::forUser($actor)->authorize('document', $contrato);
                 $this->validarAprobado($contrato);
                 $plantilla = $this->plantilla($contrato);
-                $tipo = TipoDocumento::query()->where('codigo', 'DOCUMENTO_GENERADO')->where('active', true)->firstOrFail();
-                $anterior = DocumentoGenerado::query()->where('tramite_id', $contrato->tramite_id)
-                    ->where('tipo_documento_id', $tipo->id)->orderByDesc('version')->lockForUpdate()->first();
-                if ($anterior !== null && blank($observacion)) {
-                    throw ValidationException::withMessages(['observacion' => 'Indique el motivo de la nueva versión.']);
-                }
-                $version = ($anterior?->version ?? 0) + 1;
-                $snapshot = $this->snapshot($contrato, $plantilla);
-                $bytes = $this->pdf($plantilla, $snapshot);
-                $name = Str::ulid().'.pdf';
-                $path = 'tramites/'.$contrato->tramite->public_id.'/documentos/'.$name;
-                $paths[] = $path;
-                Storage::disk('private')->put($path, $bytes);
-                $this->verificarArchivo($path, strlen($bytes), hash('sha256', $bytes));
-                $anterior?->update(['status' => 'REEMPLAZADO']);
-                $adjunto = $this->adjunto($contrato, $actor, $tipo->id, $path, $name,
-                    'Memorandum_'.$contrato->tramite->codigo.'_v'.$version.'.pdf', $version);
-                $documento = DocumentoGenerado::query()->create([
-                    'tramite_id' => $contrato->tramite_id, 'documento_plantilla_id' => $plantilla->id,
-                    'tipo_documento_id' => $tipo->id, 'adjunto_id' => $adjunto->id, 'version' => $version,
-                    'generated_by' => $actor->id, 'generated_at' => now(), 'status' => 'VIGENTE', 'metadata' => $snapshot,
-                ]);
-                $this->historia($contrato, $actor, 'GENERAR_MEMORANDUM', $observacion,
-                    ['documento_generado_id' => $documento->id, 'version' => $version, 'sha256' => $adjunto->sha256]);
 
-                return $documento;
+                return $this->emisor->emitir($contrato->tramite, $actor, $plantilla, $this->snapshot($contrato, $plantilla),
+                    $observacion, 'Memorandum', 'GENERAR_MEMORANDUM', $paths);
             });
         } catch (Throwable $exception) {
-            $this->compensarArchivos($paths);
+            $this->emisor->compensar($paths);
             throw $exception;
         }
-        $this->compensarArchivos($paths, $documento->adjunto->storage_path);
+        $this->emisor->compensar($paths, $documento->adjunto->storage_path);
 
         return $documento;
     }
@@ -136,7 +112,7 @@ class GestionarDocumentacionContrato
     {
         $query = ContratoRespaldo::query()->with([
             'tramite.estadoTramite', 'unidadReceptora', 'respaldo.tramite', 'asignacion.version',
-            'candidato', 'estamento', 'profesion', 'calidadContractual',
+            'candidato', 'estamento', 'profesion', 'calidadContractual', 'tramite.creador', 'tramite.historial.usuario', 'asignacion.solicitud.tramite',
         ]);
         if ($lock) {
             $query->lockForUpdate();
@@ -183,27 +159,32 @@ class GestionarDocumentacionContrato
 
     private function snapshot(ContratoRespaldo $contrato, DocumentoPlantilla $plantilla): array
     {
+        $asignacion = $contrato->asignacion;
+        $origenInterno = $contrato->respaldo->origen === 'AUSENCIA';
+        $mismaUnidad = $asignacion->version->unidad_origen_id === $contrato->unidad_receptora_id;
+        $aprobacion = $contrato->tramite->historial->where('action_code', 'APROBAR')->sortByDesc('id')->first();
+
         return [
-            'schema_version' => 1, 'plantilla' => ['codigo' => $plantilla->codigo, 'version' => $plantilla->version, 'sha256' => $plantilla->sha256],
+            'schema_version' => 2, 'plantilla' => ['codigo' => $plantilla->codigo, 'version' => $plantilla->version, 'sha256' => $plantilla->sha256],
             'generado_at' => now()->toIso8601String(),
             'contrato' => ['codigo' => $contrato->tramite->codigo, 'unidad' => $contrato->unidadReceptora->nombre,
                 'desde' => $contrato->fecha_desde->toDateString(), 'hasta' => $contrato->fecha_hasta->toDateString(),
                 'cargo' => $contrato->cargo, 'estamento' => $contrato->estamento->nombre,
                 'profesion' => $contrato->profesion?->nombre, 'calidad' => $contrato->calidadContractual->nombre,
                 'jornada_horas' => $contrato->jornada_horas, 'grado_eus' => $contrato->grado_eus],
-            'respaldo' => ['codigo' => $contrato->respaldo->tramite->codigo],
+            'respaldo' => ['codigo' => $contrato->respaldo->tramite->codigo, 'version' => $asignacion->version->numero,
+                'origen' => $origenInterno ? 'Ausencia de origen' : 'Respaldo externo autorizado',
+                'misma_unidad' => $mismaUnidad, 'desde' => $asignacion->version->fecha_desde->toDateString(),
+                'hasta' => $asignacion->version->fecha_hasta->toDateString()],
+            'asignacion' => ['id' => $asignacion->id, 'directa' => $asignacion->solicitud_respaldo_id === null, 'desde' => $asignacion->fecha_desde->toDateString(), 'hasta' => $asignacion->fecha_hasta->toDateString()],
+            'solicitud' => $asignacion->solicitud && $asignacion->solicitud->unidad_solicitante_id === $contrato->unidad_receptora_id
+                ? ['codigo' => $asignacion->solicitud->tramite->codigo] : null,
+            'revision' => ['fecha' => $aprobacion?->occurred_at?->format('d/m/Y'), 'actor' => $aprobacion?->usuario?->name, 'observacion' => $aprobacion?->observation],
+            'remitente' => $contrato->tramite->creador?->name,
+            // Los antecedentes personales y textos libres de origen permanecen en su expediente de acceso restringido.
+            'necesidad' => 'Cobertura temporal de '.$contrato->cargo.' en la unidad receptora durante el período contractual autorizado.',
             'candidato' => ['nombre' => $contrato->candidato->nombre_completo, 'rut' => $contrato->candidato->rut],
         ];
-    }
-
-    private function pdf(DocumentoPlantilla $plantilla, array $snapshot): string
-    {
-        $bytes = Pdf::loadView($plantilla->template_path, ['snapshot' => $snapshot])->setPaper('a4')->output();
-        if (! str_starts_with($bytes, '%PDF')) {
-            throw new \RuntimeException('El generador no produjo un PDF válido.');
-        }
-
-        return $bytes;
     }
 
     private function documentoVigente(ContratoRespaldo $contrato): DocumentoGenerado
@@ -214,26 +195,9 @@ class GestionarDocumentacionContrato
             throw ValidationException::withMessages(['documento' => 'Genere primero un memorándum vigente.']);
         }
         $adjunto = $documento->adjunto;
-        $this->verificarArchivo($adjunto->storage_path, $adjunto->size_bytes, $adjunto->sha256);
+        $this->emisor->verificarIntegridad($adjunto);
 
         return $documento;
-    }
-
-    private function verificarArchivo(string $path, int $size, string $sha256): void
-    {
-        $disk = Storage::disk('private');
-        if (! $disk->exists($path) || $disk->size($path) !== $size || hash('sha256', $disk->get($path)) !== $sha256) {
-            throw ValidationException::withMessages(['archivo' => 'El archivo privado no conserva su integridad.']);
-        }
-    }
-
-    private function compensarArchivos(array $paths, ?string $confirmado = null): void
-    {
-        foreach ($paths as $path) {
-            if ($path !== $confirmado) {
-                Storage::disk('private')->delete($path);
-            }
-        }
     }
 
     private function adjunto(ContratoRespaldo $contrato, User $actor, ?int $tipoId, string $path, string $name, string $original, int $version): TramiteAdjunto

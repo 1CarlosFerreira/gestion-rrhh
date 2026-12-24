@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\DocumentoGenerado;
 use App\Models\Tramite;
 use App\Models\User;
 use App\Services\Ausencias\AutoridadAusenciaService;
@@ -82,5 +83,25 @@ class TramiteAusenciaPolicy
 
         return $actor->can('ausencias.autorizar_jefatura')
             && $this->autoridad->resolver($tramite->ausencia, $contextoAutoridad)?->persona?->user?->is($actor) === true;
+    }
+
+    public function generateDocument(User $actor, Tramite $tramite): bool
+    {
+        return $actor->hasRole('Gestión de Personas') && $actor->can('ausencias.validar_gp')
+            && $tramite->ausencia !== null && $tramite->ausencia->funcionario_id !== $actor->persona_id
+            && $actor->can('tramites.adjuntos.descargar') && $this->viewHistory($actor, $tramite);
+    }
+
+    public function viewGeneratedDocument(User $actor, Tramite $tramite, DocumentoGenerado $documento): bool
+    {
+        if ($documento->tramite_id !== $tramite->id || $documento->adjunto?->tramite_id !== $tramite->id
+            || $documento->adjunto?->mime_type !== 'application/pdf' || $documento->adjunto?->status !== 'ACTIVO') {
+            return false;
+        }
+
+        return $this->generateDocument($actor, $tramite)
+            || ($actor->can('tramites.adjuntos.descargar') && $this->view($actor, $tramite)
+                && $tramite->estadoTramite?->codigo === 'APROBADA' && $documento->status === 'VIGENTE'
+                && ($documento->metadata['funcionario']['id'] ?? null) === $tramite->ausencia?->funcionario_id);
     }
 }

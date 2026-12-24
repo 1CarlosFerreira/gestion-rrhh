@@ -87,6 +87,13 @@ class ContratoDocumentoController extends Controller
         abort_unless($adjunto->tramite_id === $contrato->tramite_id && $adjunto->mime_type === 'application/pdf'
             && Storage::disk('private')->exists($adjunto->storage_path), 404);
 
+        if (request()->boolean('visualizar')) {
+            return Storage::disk('private')->response($adjunto->storage_path, $adjunto->original_name, [
+                'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$adjunto->original_name.'"',
+                'Cache-Control' => 'no-store, private',
+            ]);
+        }
+
         return Storage::disk('private')->download($adjunto->storage_path, $adjunto->original_name, ['Cache-Control' => 'no-store, private']);
     }
 }

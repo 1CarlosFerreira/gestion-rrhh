@@ -57,6 +57,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('autorizar-jefatura-ausencia', TramiteAusenciaPolicy::class.'@authorizeChief');
         Gate::define('validar-gp-ausencia', TramiteAusenciaPolicy::class.'@validatePeopleManagement');
         Gate::define('ver-historial-ausencia', TramiteAusenciaPolicy::class.'@viewHistory');
+        Gate::define('generar-documento-ausencia', TramiteAusenciaPolicy::class.'@generateDocument');
+        Gate::define('ver-documento-ausencia', TramiteAusenciaPolicy::class.'@viewGeneratedDocument');
         Gate::define('ver-resumen-ausencia', TramiteAusenciaPolicy::class.'@viewSummary');
         Gate::define('anular-reemplazo', TramiteReemplazoPolicy::class.'@annul');
         Gate::define('solicitar-anulacion-reemplazo', TramiteReemplazoPolicy::class.'@requestAnnulment');

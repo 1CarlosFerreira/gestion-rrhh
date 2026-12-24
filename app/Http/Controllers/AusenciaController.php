@@ -55,7 +55,7 @@ class AusenciaController extends Controller
     {
         $tramite->load(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'creador.persona', 'ausencia.funcionario', 'ausencia.unidadDotacion', 'ausencia.motivo', 'ausencia.candidatoRegistrado']);
         Gate::authorize('ver-historial-ausencia', $tramite);
-        $tramite->load(['historial.usuario.persona', 'historial.estadoDestino']);
+        $tramite->load(['historial.usuario.persona', 'historial.estadoDestino', 'documentosGenerados.adjunto']);
 
         return view('ausencias.historial', compact('tramite'));
     }

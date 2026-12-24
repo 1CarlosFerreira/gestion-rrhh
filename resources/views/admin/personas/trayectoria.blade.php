@@ -65,51 +65,57 @@
             @forelse($documentos as $expediente)
                 <article class="mt-4 rounded-lg border border-slate-200 p-4 space-y-3">
                     <h3 class="font-semibold text-slate-900">Trámite {{ $expediente->first()['codigo'] }}</h3>
-                    @if($expediente->contains('categoria', 'memorandum'))
+                    @if($expediente->contains('categoria', 'memorandum') || $expediente->contains('categoria', 'ausencia'))
                         @php
-                            $memorandos = $expediente->where('categoria', 'memorandum')->sortByDesc('version');
-                            $ultima = $memorandos->first();
+                            $esContrato = $expediente->contains('categoria', 'memorandum');
+                            $generados = $expediente->where('categoria', $esContrato ? 'memorandum' : 'ausencia')->sortByDesc('version');
+                            $vigente = $generados->firstWhere('estado', 'VIGENTE');
+                            $anteriores = $generados->where('estado', '!=', 'VIGENTE');
                             $firmas = $expediente->where('categoria', 'firma');
                             $seguimientos = $expediente->where('categoria', 'seguimiento');
                         @endphp
-                        @foreach($firmas as $documento)
+                        @foreach($firmas->where('estado', 'VIGENTE') as $documento)
                             <div class="rounded-lg border border-brand-primary/40 bg-slate-50 p-3">
-                                <h4 class="font-semibold text-brand-primary-dark">Evidencia de firma declarada registrada @if($documento['estado'] !== 'VIGENTE') · Histórica @endif</h4>
+                                <h4 class="font-semibold text-brand-primary-dark">Evidencia de firma declarada registrada</h4>
                                 <p class="text-sm">Corresponde al memorándum · Versión {{ $documento['version'] }} ({{ $documento['estado'] }}).</p>
                                 <p class="text-sm">Fecha de firma declarada: {{ $documento['fecha_firma']?->format('d/m/Y') }}.</p>
                                 @include('admin.personas.partials.documento-expediente')
                             </div>
                         @endforeach
-                        <div class="rounded-lg border border-slate-200 p-3">
-                            <h4 class="font-semibold">Última versión generada para esta persona @if($ultima['estado'] === 'VIGENTE') · Memorándum vigente @endif</h4>
-                            @if(!$memorandos->contains('estado', 'VIGENTE'))
-                                <p class="text-sm font-medium text-amber-900">Sin memorándum vigente asociado a esta persona.</p>
-                            @endif
-                            @php($documento = $ultima)
-                            @include('admin.personas.partials.documento-expediente')
-                        </div>
-                        @if($memorandos->count() > 1)
-                            <div class="space-y-2">
-                                <h4 class="font-semibold">Versiones anteriores (reemplazadas o anuladas)</h4>
-                                @foreach($memorandos->skip(1) as $documento)
+                        @if($vigente)
+                            <x-documento-tarjeta :nombre="$esContrato ? 'Memorándum generado' : 'Documento de ausencia'"
+                                :etiqueta="$esContrato ? 'Última versión generada para esta persona · Memorándum vigente' : 'Documento vigente'"
+                                :version="$vigente['version']" :estado="$vigente['estado']" :fecha="$vigente['fecha']?->format('d/m/Y H:i')"
+                                :ver="$vigente['url']" :descargar="$vigente['url'].'?descargar=1'" />
+                        @else
+                            <p class="rounded-lg bg-slate-50 p-3 text-sm font-medium">{{ $esContrato ? 'Sin memorándum vigente asociado a esta persona.' : 'Sin documento de ausencia vigente.' }}</p>
+                        @endif
+                        @if($anteriores->isNotEmpty() || $firmas->where('estado', '!=', 'VIGENTE')->isNotEmpty() || $seguimientos->isNotEmpty())
+                            <x-documento-desplegable titulo="Historial documental y evidencias">
+                                @if($anteriores->isNotEmpty())
+                                    <h4 class="font-semibold">Versiones anteriores (reemplazadas o anuladas)</h4>
+                                    @foreach($anteriores as $documento)
+                                        @include('admin.personas.partials.documento-expediente')
+                                    @endforeach
+                                @endif
+                                @foreach($firmas->where('estado', '!=', 'VIGENTE') as $documento)
+                                    <h4 class="font-semibold">Evidencia de firma declarada registrada · Histórica</h4>
                                     @include('admin.personas.partials.documento-expediente')
                                 @endforeach
+                                @if($seguimientos->isNotEmpty())
+                                    <h4 class="font-semibold">Evidencia de seguimiento DocDigital</h4>
+                                    @foreach($seguimientos as $documento)
+                                        @include('admin.personas.partials.documento-expediente')
+                                    @endforeach
+                                @endif
+                            </x-documento-desplegable>
+                        @endif
+                        @if($esContrato)
+                            <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                                <h4 class="font-semibold">Formalización definitiva pendiente</h4>
+                                <p>La firma declarada está sujeta a acreditación institucional. La formalización, el consumo del respaldo y la incorporación permanecen pendientes.</p>
                             </div>
                         @endif
-                        @if($ultima['interno'])
-                        <div class="space-y-2 border-t pt-3">
-                            <h4 class="font-semibold">Evidencia de seguimiento DocDigital</h4>
-                            @forelse($seguimientos as $documento)
-                                @include('admin.personas.partials.documento-expediente')
-                            @empty
-                                <p class="text-sm text-slate-600">Sin evidencia de seguimiento visible.</p>
-                            @endforelse
-                        </div>
-                        @endif
-                        <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                            <h4 class="font-semibold">Formalización definitiva pendiente</h4>
-                            <p>La firma declarada está sujeta a acreditación institucional. La formalización, el consumo del respaldo y la incorporación permanecen pendientes.</p>
-                        </div>
                     @else
                         @foreach($expediente as $documento)
                             @include('admin.personas.partials.documento-expediente')

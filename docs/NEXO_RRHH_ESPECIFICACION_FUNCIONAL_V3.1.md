@@ -116,6 +116,12 @@ Los estados de esta fase son `BORRADOR`, `ENVIADA_GP`, `DEVUELTA_PARA_CORRECCION
 - **DF-058 — Firma declarada:** se registra PDF firmado, autoridad firmante variable y fecha de firma declarada, con actor y fecha real de registro, en storage privado. El sistema no valida criptográficamente la firma ni considera el archivo suficiente para declarar contratación formalizada.
 - **DF-059 — Corrección:** las devoluciones y observaciones quedan en historial; los PDF previos a firma se conservan como versiones. Si cambian antecedentes contractuales después de la aprobación, se devuelve el contrato para corrección y debe volver a la revisión y aprobación de Gestión de Personas antes de generar una versión nueva. Las reservas continúan activas mientras no medie cancelación autorizada.
 
+### Formatos de prueba aceptados el 24-12-2026
+
+La revisión humana del incremento documental, FIX01 y FIX02 aprobó la presentación de Ausencia v3 y Contrataciones v4 con 4/4 criterios conformes. Ambas plantillas siguen siendo **NO OFICIAL** hasta su validación institucional. La esquina superior derecha queda reservada para comprobar la numeración real en DocDigital. Gestión de Personas debe confirmar los antecedentes administrativos pendientes según DF-052. La [continuidad](CONTINUIDAD_GESTION_RRHH.md#cierre-documental-v31-fix01-y-fix02) registra las muestras y las pruebas.
+
+En Ausencias, Gestión de Personas con permisos de validación, historial y descarga puede documentar una ausencia aprobada de otra persona, incluso sin candidato, y registrar su seguimiento manual. El acceso al PDF vigente exige autorización sobre el trámite y correspondencia con la persona del expediente. La evidencia interna de seguimiento conserva acceso restringido. En Contrataciones, la previsualización requiere aprobación para documento, reservas vigentes y ausencia de firma registrada. La consulta de una versión emitida recupera el archivo conservado. La generación de una nueva versión respeta DF-059 y la consulta del solicitante mantiene los límites de DF-067.
+
 **DF-060 pendiente de definición institucional:** Gestión de Personas debe confirmar el acto, evidencia y momento que habilitan formalización y consumo definitivo. Fase 5 documental no habilita `FORMALIZADA`, consumo, liberación automática de reservas ni dotación. La firma registrada es un hecho documental, no el acto de consumo. DF-002 se aplicará cuando DF-060 defina cómo acreditar válidamente la firma para ese acto.
 
 ### Decisiones aprobadas para V3.1-6 · Trayectoria institucional

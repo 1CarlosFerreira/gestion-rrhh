@@ -26,6 +26,7 @@ class TramiteAdjuntoController extends Controller
     public function version(StoreTramiteAdjuntoRequest $request, Tramite $tramite, TramiteAdjunto $adjunto, CargarAdjunto $cargar): RedirectResponse
     {
         abort_unless(in_array($tramite->tipoTramite?->codigo, ['REEMPLAZO', 'AUSENCIA'], true), 404);
+        abort_if($tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->esSeguimientoAusencia(), 403);
         $cargar->execute($tramite, $request->file('archivo'), $request->user(), null, null, $adjunto);
 
         return back()->with('status', 'Nueva versión cargada.');
@@ -36,6 +37,10 @@ class TramiteAdjuntoController extends Controller
         abort_unless(in_array($tramite->tipoTramite?->codigo, ['REEMPLAZO', 'AUSENCIA'], true), 404);
         if ($adjunto->tramite_id !== $tramite->id || ! auth()->user()->can('tramites.adjuntos.descargar') || Gate::denies('view', $tramite)) {
             throw new AuthorizationException;
+        }
+        abort_if($tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->esSeguimientoAusencia(), 403);
+        if ($tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->documentoGenerado) {
+            Gate::authorize('ver-documento-ausencia', [$tramite, $adjunto->documentoGenerado]);
         }
         abort_unless(Storage::disk('private')->exists($adjunto->storage_path), 404);
 
@@ -48,6 +53,10 @@ class TramiteAdjuntoController extends Controller
         if ($adjunto->tramite_id !== $tramite->id || $adjunto->mime_type !== 'application/pdf' || ! auth()->user()->can('tramites.adjuntos.descargar') || Gate::denies('view', $tramite)) {
             throw new AuthorizationException;
         }
+        abort_if($tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->esSeguimientoAusencia(), 403);
+        if ($tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->documentoGenerado) {
+            Gate::authorize('ver-documento-ausencia', [$tramite, $adjunto->documentoGenerado]);
+        }
         abort_unless(Storage::disk('private')->exists($adjunto->storage_path), 404);
 
         return Storage::disk('private')->response($adjunto->storage_path, $adjunto->original_name, [
@@ -59,6 +68,7 @@ class TramiteAdjuntoController extends Controller
     public function annul(Tramite $tramite, TramiteAdjunto $adjunto, AnularAdjunto $anular): RedirectResponse
     {
         abort_unless(in_array($tramite->tipoTramite?->codigo, ['REEMPLAZO', 'AUSENCIA'], true), 404);
+        abort_if($tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->esSeguimientoAusencia(), 403);
         $anular->execute($tramite, $adjunto, auth()->user());
 
         return back()->with('status', 'Adjunto anulado.');

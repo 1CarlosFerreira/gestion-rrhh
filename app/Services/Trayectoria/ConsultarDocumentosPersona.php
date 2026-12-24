@@ -53,6 +53,18 @@ class ConsultarDocumentosPersona
                 });
         }
 
+        DocumentoGenerado::query()->whereHas('tramite.ausencia', fn ($q) => $q->whereIn('id', $ausenciaIds))
+            ->where('metadata->funcionario->id', $persona->id)->with(['tramite.tipoTramite', 'tramite.estadoTramite', 'tramite.ausencia', 'tramite.unidadOrganizacional', 'adjunto'])
+            ->chunkById(100, function ($documentos) use ($filas): void {
+                foreach ($documentos as $documento) {
+                    if (Gate::denies('ver-documento-ausencia', [$documento->tramite, $documento])) {
+                        continue;
+                    }
+                    $filas->push($this->fila($documento->adjunto, 'Documento de ausencia', $documento->tramite->codigo,
+                        $documento->version, $documento->status, route('ausencias.documentos.view', [$documento->tramite, $documento])) + ['categoria' => 'ausencia']);
+                }
+            });
+
         if (auth()->user()->can('tramites.adjuntos.descargar')) {
             TramiteAdjunto::query()->where('persona_id', $persona->id)->with(['tramite.tipoTramite', 'tipoDocumento', 'documentoGenerado'])
                 ->where(function ($q) use ($ausenciaIds, $reemplazoIds) {
@@ -60,7 +72,7 @@ class ConsultarDocumentosPersona
                         ->orWhereHas('tramite.reemplazo', fn ($r) => $r->whereIn('id', $reemplazoIds));
                 })->chunkById(100, function ($adjuntos) use ($filas): void {
                     foreach ($adjuntos as $adjunto) {
-                        if (Gate::denies('view', $adjunto->tramite)) {
+                        if (($adjunto->tramite->tipoTramite?->codigo === 'AUSENCIA' && $adjunto->documentoGenerado) || Gate::denies('view', $adjunto->tramite)) {
                             continue;
                         }
                         $filas->push($this->fila($adjunto, $adjunto->tipoDocumento?->nombre ?? 'Adjunto', $adjunto->tramite->codigo,

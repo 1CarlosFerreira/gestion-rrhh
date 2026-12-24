@@ -57,6 +57,13 @@ class TramiteAdjunto extends Model
         return $this->hasOne(ReemplazoFormalizacion::class, 'adjunto_id');
     }
 
+    public function esSeguimientoAusencia(): bool
+    {
+        return $this->tramite?->tipoTramite?->codigo === 'AUSENCIA'
+            && $this->tramite->historial()->where('action_code', 'REGISTRAR_ENVIO_DOCDIGITAL')
+                ->where('metadata->adjunto_id', $this->id)->exists();
+    }
+
     public function scopeActivos(Builder $query): Builder
     {
         return $query->where('status', 'ACTIVO');
