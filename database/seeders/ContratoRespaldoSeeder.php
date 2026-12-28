@@ -15,13 +15,18 @@ class ContratoRespaldoSeeder extends Seeder
         $estados = [];
         foreach (['BORRADOR' => 'Borrador', 'ENVIADA_GP' => 'Enviada a Gestión de Personas',
             'DEVUELTA_PARA_CORRECCION' => 'Devuelta para corrección', 'APROBADA_PARA_DOCUMENTO' => 'Aprobada para documento',
-            'CANCELADA' => 'Cancelada'] as $codigo => $nombre) {
+            'CANCELADA' => 'Cancelada', 'FORMALIZADA' => 'Contratación formalizada',
+            'INCORPORADA' => 'Incorporación confirmada', 'NO_PRESENTACION' => 'No presentación informada'] as $codigo => $nombre) {
             $estados[$codigo] = EstadoTramite::query()->updateOrCreate(
                 ['tipo_tramite_id' => $tipo->id, 'codigo' => $codigo],
                 ['nombre' => $nombre, 'orden' => count($estados) + 1, 'activo' => true],
             );
         }
         foreach ([
+            ['APROBADA_PARA_DOCUMENTO', 'FORMALIZAR', 'FORMALIZADA', 'contratos_respaldo.formalizar', false],
+            ['FORMALIZADA', 'CONFIRMAR_INCORPORACION', 'INCORPORADA', 'contratos_respaldo.incorporar', false],
+            ['FORMALIZADA', 'INFORMAR_RETRASO', 'FORMALIZADA', 'contratos_respaldo.incorporar', true],
+            ['FORMALIZADA', 'INFORMAR_NO_PRESENTACION', 'NO_PRESENTACION', 'contratos_respaldo.incorporar', true],
             ['BORRADOR', 'ENVIAR', 'ENVIADA_GP', 'contratos_respaldo.enviar', false],
             ['DEVUELTA_PARA_CORRECCION', 'REENVIAR', 'ENVIADA_GP', 'contratos_respaldo.enviar', false],
             ['ENVIADA_GP', 'DEVOLVER', 'DEVUELTA_PARA_CORRECCION', 'contratos_respaldo.decidir', true],

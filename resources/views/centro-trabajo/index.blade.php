@@ -17,7 +17,7 @@
                 @forelse($filas as $fila)
                     <article class="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
                         <div class="min-w-0"><p class="text-xs font-semibold uppercase tracking-wide text-brand-primary-dark">{{ $fila['proceso'] }}</p><p class="mt-1 font-mono text-sm font-semibold text-slate-900">{{ $fila['codigo'] }}</p><p class="mt-1 truncate text-sm text-slate-600">{{ $fila['unidad'] }}</p></div>
-                        <div class="text-sm"><p class="font-medium text-slate-800">{{ $tareas ? $fila['accion'] : $fila['estado'] }}</p><p class="mt-1 text-xs text-slate-500">{{ $fila['origen'] }} · {{ $fila['fecha']?->format('d/m/Y') ?? 'Sin fecha' }}</p></div>
+                        <div class="text-sm"><p class="font-medium text-slate-800">{{ $tareas ? $fila['accion'] : $fila['estado'] }}</p><p class="mt-1 text-xs text-slate-500">{{ $fila['origen'] }} · {{ $fila['fecha']?->format('d/m/Y') ?? 'Sin fecha' }}</p>@if(!empty($fila['responsable']))<p class="mt-1 text-xs text-slate-600">@if($tareas){{ $fila['estado'] }} · @endif{{ $fila['responsable'] }} · {{ $fila['siguiente'] }}</p>@endif</div>
                         <a href="{{ $fila['href'] }}" class="inline-flex justify-center rounded-lg border border-brand-primary/30 bg-brand-primary-soft px-3 py-2 text-sm font-semibold text-brand-primary-dark hover:bg-brand-primary-soft/70">{{ $tareas ? $fila['accion'] : 'Consultar' }}</a>
                     </article>
                 @empty

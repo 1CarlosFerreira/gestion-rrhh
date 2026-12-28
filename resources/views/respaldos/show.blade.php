@@ -4,20 +4,21 @@
         <a class="nexo-link" href="{{ route('respaldos.index') }}">Volver al Banco</a>
         @if (session('status')) <p role="status" class="rounded bg-green-50 p-3 text-green-900">{{ session('status') }}</p> @endif
         @if ($errors->any()) <p role="alert" class="rounded bg-red-50 p-3 text-red-800">{{ $errors->first() }}</p> @endif
-        <x-proceso-contexto :etapa="$respaldo->tramite->estadoTramite->nombre" :siguiente="$respaldo->tramite->estadoTramite->codigo === 'PENDIENTE_AUTORIZACION' ? 'Resolver la propuesta externa.' : 'Consultar asignaciones y gestionar cobertura cuando corresponda.'" :responsable="$respaldo->tramite->estadoTramite->codigo === 'PENDIENTE_AUTORIZACION' ? 'Jefatura competente de Gestión de Personas' : 'Gestión de Personas'">
-            <p class="text-sm">La disponibilidad administrativa autoriza el uso dentro del período. Una asignación entrega el respaldo a una unidad; una reserva lo compromete con una contratación. El consumo definitivo continúa bloqueado.</p>
+        <x-proceso-contexto :etapa="$respaldo->formalizacion ? 'Respaldo consumido' : $respaldo->tramite->estadoTramite->nombre" :siguiente="$respaldo->formalizacion ? 'Consultar el historial. El respaldo ya se consumió íntegramente.' : ($respaldo->tramite->estadoTramite->codigo === 'PENDIENTE_AUTORIZACION' ? 'Resolver la propuesta externa.' : 'Consultar asignaciones y gestionar cobertura cuando corresponda.')" :responsable="$respaldo->tramite->estadoTramite->codigo === 'PENDIENTE_AUTORIZACION' ? 'Jefatura competente de Gestión de Personas' : 'Gestión de Personas'">
+            <p class="text-sm">La disponibilidad administrativa autoriza el uso dentro del período. Una asignación entrega el respaldo a una unidad; una reserva lo compromete con una contratación. La formalización consume íntegramente el respaldo.</p>
             @if($respaldo->ausencia && Gate::allows('ver-historial-ausencia', $respaldo->ausencia->tramite))
                 <x-nexo-acceso :href="route('ausencias.historial', $respaldo->ausencia->tramite)" titulo="Consultar ausencia de origen" :codigo="$respaldo->ausencia->tramite->codigo" />
             @endif
-            @foreach($respaldo->asignaciones()->with(['solicitud.tramite', 'solicitud.unidadSolicitante', 'contratoActivo.tramite', 'unidadReceptora'])->get() as $asignacion)
+            @foreach($respaldo->asignaciones()->with(['solicitud.tramite', 'solicitud.unidadSolicitante', 'contratoActivo.tramite.estadoTramite', 'contratoActivo.formalizacion.incorporacion', 'contratoActivo.unidadReceptora', 'contratoActivo.ultimoRetraso', 'unidadReceptora'])->get() as $asignacion)
                 <div class="border-t pt-2 text-sm">
                     {{ $asignacion->liberado_at ? 'Asignación liberada' : 'Asignación activa' }} · {{ $asignacion->unidadReceptora->nombre }}
-                    @if($asignacion->contratoActivo) · Reserva contractual activa @endif
+                    @if($asignacion->contratoActivo) · {{ $asignacion->contratoActivo->formalizacion ? 'Respaldo consumido' : 'Reserva contractual activa' }} @endif
                     <div class="nexo-actions mt-2 gap-3">
                     @if($asignacion->solicitud && Gate::allows('view', $asignacion->solicitud))
                         <x-nexo-acceso :href="route('solicitudes-respaldo.show', $asignacion->solicitud)" titulo="Consultar solicitud" :codigo="$asignacion->solicitud->tramite->codigo" />
                     @else · {{ $asignacion->solicitud ? 'Asignación por solicitud' : 'Asignación directa' }} @endif
                     @if($asignacion->contratoActivo && Gate::allows('view', $asignacion->contratoActivo))
+                        <p>{{ $asignacion->contratoActivo->etapa()['etapa'] }} · {{ $asignacion->contratoActivo->etapa()['responsable'] }} · {{ $asignacion->contratoActivo->etapa()['accion'] }}</p>
                         <x-nexo-acceso :href="route('contratos-respaldo.show', $asignacion->contratoActivo)" titulo="Consultar contratación" :codigo="$asignacion->contratoActivo->tramite->codigo" />
                     @endif
                     </div>
@@ -25,7 +26,7 @@
             @endforeach
         </x-proceso-contexto>
         <section class="nexo-summary">
-            <div><h3 class="mb-2 font-semibold text-slate-900">Disponibilidad administrativa</h3><x-status-badge :estado="$respaldo->tramite->estadoTramite" /><p class="mt-2 text-sm text-gray-600">El término del período no cambia esta situación automáticamente.</p></div>
+            <div><h3 class="mb-2 font-semibold text-slate-900">Disponibilidad administrativa</h3>@if($respaldo->formalizacion) Respaldo consumido @else <x-status-badge :estado="$respaldo->tramite->estadoTramite" /> @endif<p class="mt-2 text-sm text-gray-600">El término del período no cambia esta situación automáticamente.</p></div>
             <div><h3 class="font-semibold">Período autorizado</h3><p>{{ $respaldo->vigente->fecha_desde->format('d/m/Y') }} – {{ $respaldo->vigente->fecha_hasta->format('d/m/Y') }}</p><p class="text-sm text-gray-600">Una cobertura futura deberá quedar dentro de estas fechas.</p></div>
             <div><h3 class="font-semibold">Funcionario de origen</h3><p>{{ $respaldo->vigente->funcionario?->nombre_completo }}</p></div>
             <div><h3 class="font-semibold">Procedencia</h3><p>{{ $respaldo->origen === 'AUSENCIA' ? 'Ausencia aprobada' : 'Acto externo excepcional' }}</p>@if ($respaldo->ausencia)<p>{{ $respaldo->ausencia->tramite->codigo }}</p>@endif</div>
@@ -46,7 +47,7 @@
         @if ($respaldo->origen === 'EXTERNO' && $respaldo->tramite->estadoTramite->codigo === 'PENDIENTE_AUTORIZACION')
             @can('decide', $respaldo) @if ($respaldo->tramite->created_by !== auth()->id())<section class="nexo-panel"><h3 class="font-semibold">Resolver propuesta externa</h3><form method="POST" action="{{ route('respaldos.decide', $respaldo->tramite) }}" class="mt-3 flex flex-wrap gap-2">@csrf<input name="motivo" class="rounded border-gray-300" placeholder="Motivo para rechazo"><button name="decision" value="AUTORIZAR" class="nexo-action">Autorizar</button><button name="decision" value="RECHAZAR" class="rounded border px-3 py-2">Rechazar</button></form></section>@endif @endcan
         @endif
-        @if ($respaldo->tramite->estadoTramite->codigo === 'DISPONIBLE') @can('correct', $respaldo)
+        @if (! $respaldo->formalizacion && $respaldo->tramite->estadoTramite->codigo === 'DISPONIBLE') @can('correct', $respaldo)
             @if ($respaldo->origen === 'AUSENCIA')<section class="nexo-panel"><h3 class="font-semibold">Actualizar desde ausencia aprobada</h3><form method="POST" action="{{ route('respaldos.internal.correct', $respaldo->tramite) }}" class="mt-3 flex gap-2">@csrf<input required name="motivo" class="flex-1 rounded border-gray-300" placeholder="Motivo de corrección"><button class="nexo-action">Registrar versión</button></form></section>
             @elseif (! $respaldo->correccionPendiente)<a class="inline-block nexo-action" href="{{ route('respaldos.external.correct.form', $respaldo->tramite) }}">Proponer corrección externa</a>@endif
         @endcan @endif

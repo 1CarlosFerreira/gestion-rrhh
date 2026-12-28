@@ -87,6 +87,6 @@ class PersonaUnidadVinculo extends Model
 
     protected function casts(): array
     {
-        return ['origen' => OrigenVinculoDotacion::class, 'vigente_desde' => 'date', 'vigente_hasta' => 'date', 'grado_eus' => 'integer'];
+        return ['origen' => OrigenVinculoDotacion::class, 'vigente_desde' => 'date', 'vigente_hasta' => 'date', 'jornada_horas' => 'integer', 'grado_eus' => 'integer'];
     }
 }

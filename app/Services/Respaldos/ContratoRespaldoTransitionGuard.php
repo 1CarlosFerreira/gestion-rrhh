@@ -26,7 +26,26 @@ class ContratoRespaldoTransitionGuard implements TramiteTransitionGuard
         if (! $this->operacion->corresponde($contrato->id, $accion, $actor->id)) {
             throw new AuthorizationException('La transición requiere la operación contractual.');
         }
-        if (in_array($accion, ['ENVIAR', 'REENVIAR'], true)) {
+        if (in_array($accion, ['CONFIRMAR_INCORPORACION', 'INFORMAR_RETRASO', 'INFORMAR_NO_PRESENTACION'], true)) {
+            Gate::forUser($actor)->authorize('incorporate', $contrato);
+            $resultado = $contrato->formalizacion->incorporacion;
+            $esperada = match ($accion) {
+                'CONFIRMAR_INCORPORACION' => $resultado?->vinculo_id !== null && $resultado->registrado_por === $actor->id,
+                'INFORMAR_NO_PRESENTACION' => $resultado?->fecha_no_presentacion !== null && $resultado->registrado_por === $actor->id,
+                'INFORMAR_RETRASO' => $resultado === null,
+            };
+            if (! $esperada) {
+                throw new AuthorizationException('La decisión de incorporación no corresponde a la transición.');
+            }
+
+            return;
+        }
+        if ($accion === 'FORMALIZAR') {
+            Gate::forUser($actor)->authorize('formalize', $contrato);
+            if (! $contrato->formalizacion()->where('formalizado_por', $actor->id)->where('respaldo_id', $contrato->respaldo_id)->exists()) {
+                throw new AuthorizationException('No consta una validación de la evidencia.');
+            }
+        } elseif (in_array($accion, ['ENVIAR', 'REENVIAR'], true)) {
             Gate::forUser($actor)->authorize('send', $contrato);
         } elseif (in_array($accion, ['DEVOLVER', 'APROBAR'], true)) {
             Gate::forUser($actor)->authorize('decide', $contrato);

@@ -55,11 +55,11 @@ class ConflictosPeriodosTransitorios
         return $this->buscarReserva($personaId, $desde, $hasta, $excluirReservaId, false);
     }
 
-    public function reservaBajoBloqueo(int $personaId, string $desde, string $hasta, ?int $excluirReservaId = null): bool
+    public function reservaBajoBloqueo(int $personaId, string $desde, string $hasta, ?int $excluirReservaId = null, ?int $excluirReservaContratoId = null): bool
     {
         $this->exigirTransaccion();
 
-        return $this->buscarReserva($personaId, $desde, $hasta, $excluirReservaId, true);
+        return $this->buscarReserva($personaId, $desde, $hasta, $excluirReservaId, true, $excluirReservaContratoId);
     }
 
     private function buscarRespaldo(int $funcionarioId, string $desde, string $hasta, ?int $excluirRespaldoId, bool $bloquear): bool
@@ -83,7 +83,7 @@ class ConflictosPeriodosTransitorios
         return $consulta->first(['actual.id']) !== null;
     }
 
-    private function buscarReserva(int $personaId, string $desde, string $hasta, ?int $excluirReservaId, bool $bloquear): bool
+    private function buscarReserva(int $personaId, string $desde, string $hasta, ?int $excluirReservaId, bool $bloquear, ?int $excluirReservaContratoId = null): bool
     {
         $this->periodos->validar($desde, $hasta);
 
@@ -104,6 +104,7 @@ class ConflictosPeriodosTransitorios
 
         $contratos = DB::table('reservas_contrato_persona')
             ->where('persona_id', $personaId)
+            ->when($excluirReservaContratoId !== null, fn ($query) => $query->where('id', '!=', $excluirReservaContratoId))
             ->whereNull('liberado_at')
             ->whereDate('fecha_desde', '<=', $hasta)
             ->whereDate('fecha_hasta', '>=', $desde);
@@ -111,7 +112,17 @@ class ConflictosPeriodosTransitorios
             $contratos->lockForUpdate();
         }
 
-        return $contratos->exists();
+        // Al confirmar, la cobertura efectiva sustituye a la reserva sin dejar un hueco concurrente.
+        $coberturas = DB::table('persona_unidad_vinculos')
+            ->where('persona_id', $personaId)
+            ->whereNotNull('origen_tramite_id')
+            ->where('vigente_desde', '<=', $hasta)
+            ->where(fn ($query) => $query->whereNull('vigente_hasta')->orWhere('vigente_hasta', '>=', $desde));
+        if ($bloquear) {
+            $coberturas->lockForUpdate();
+        }
+
+        return $contratos->exists() || $coberturas->exists();
     }
 
     private function exigirTransaccion(): void

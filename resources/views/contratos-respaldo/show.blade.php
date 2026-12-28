@@ -4,20 +4,30 @@
         <a class="nexo-link" href="{{ route('contratos-respaldo.index') }}">Volver a contrataciones</a>
         @if (session('status')) <p class="rounded bg-green-50 p-3">{{ session('status') }}</p> @endif
         @if ($errors->any()) <p class="rounded bg-red-50 p-3">{{ $errors->first() }}</p> @endif
+        @if(Gate::allows('destinationChief', $contrato) && !Gate::allows('reviewAny', $contrato::class) && !Gate::allows('viewSharedDocuments', $contrato))
+            @php
+                $paso = $contrato->etapa();
+            @endphp
+            <x-proceso-contexto :etapa="$paso['etapa']" :siguiente="$paso['accion']" :responsable="$paso['responsable']" :hitos="['Contratación formalizada', 'Respaldo consumido']" />
+            <section class="nexo-panel">
+                <h3 class="font-semibold">{{ $contrato->candidato->nombre_completo }} · {{ $contrato->cargo }}</h3>
+                <p>{{ $contrato->unidadReceptora->nombre }} · {{ $contrato->jornada_horas }} horas semanales</p>
+                <p>{{ $contrato->estamento->nombre }} · {{ $contrato->calidadContractual->nombre }} · Grado E.U.S. {{ $contrato->grado_eus ?? 'sin registro' }}</p>
+            </section>
+            @include('contratos-respaldo.incorporacion')
+        @else
         @php
             $estado = $contrato->tramite->estadoTramite->codigo;
             $vigente = $contrato->tramite->documentosGenerados->firstWhere('status', 'VIGENTE');
             $puedeConsultarVigente = $vigente && Gate::allows('viewGeneratedDocument', [$contrato, $vigente]);
             $firmaVisible = $contrato->firmaRegistrada?->adjunto && Gate::allows('viewDocumentAttachment', [$contrato, $contrato->firmaRegistrada->adjunto]);
             $seguimiento = $vigente && $contrato->tramite->historial->contains(fn($evento) => $evento->action_code === 'REGISTRAR_ENVIO_DOCDIGITAL' && ($evento->metadata['documento_generado_id'] ?? null) == $vigente->id);
-            [$accion, $responsable] = match($estado) {
-                'BORRADOR', 'DEVUELTA_PARA_CORRECCION' => ['Completar o corregir condiciones y candidato, guardar y enviar.', 'Solicitante autorizado'],
-                'ENVIADA_GP' => ['Revisar y decidir la aprobación contractual.', 'Gestión de Personas'],
-                'APROBADA_PARA_DOCUMENTO' => Gate::denies('viewDocument', $contrato) ? ($firmaVisible ? ['Firma declarada registrada. Formalización e incorporación pendientes de decisión institucional.', 'Pendiente de definición institucional'] : ['Gestión de Personas continúa la documentación contractual.', 'Gestión de Personas']) : ($contrato->firmaRegistrada ? ($vigente && $contrato->firmaRegistrada->documento_generado_id === $vigente->id ? ['Firma declarada registrada. Formalización e incorporación pendientes de decisión institucional.', 'Pendiente de definición institucional'] : ['Existe una firma histórica. Revisar la situación documental antes de continuar.', 'Gestión de Personas']) : (!$vigente ? ['Generar memorándum PDF.', 'Gestión de Personas'] : (!$seguimiento ? ['Registrar seguimiento manual DocDigital de la versión vigente.', 'Gestión de Personas'] : ['Registrar evidencia de firma declarada de la versión vigente.', 'Gestión de Personas']))),
-                default => ['Consultar historial y situación de la asignación.', 'Sin acción ordinaria pendiente'],
-            };
+            ['etapa' => $etapa, 'accion' => $accion, 'responsable' => $responsable] = $contrato->etapa();
+            if ($estado === 'APROBADA_PARA_DOCUMENTO' && Gate::allows('viewDocument', $contrato) && !$contrato->firmaRegistrada) {
+                $accion = !$vigente ? 'Generar memorándum PDF.' : (!$seguimiento ? 'Registrar seguimiento manual DocDigital de la versión vigente.' : 'Validar el memorándum firmado y formalizar.');
+            }
         @endphp
-        <x-proceso-contexto :etapa="$contrato->tramite->estadoTramite->nombre" :siguiente="$accion" :responsable="$responsable" :hitos="array_filter([$contrato->reservasRespaldo->contains(fn($r) => $r->liberado_at === null) ? 'Respaldo reservado' : null, $contrato->candidato_persona_id ? 'Candidato confirmado' : null, $estado === 'APROBADA_PARA_DOCUMENTO' ? 'Aprobación contractual registrada' : null, $puedeConsultarVigente ? 'PDF vigente generado' : null, Gate::allows('viewDocument', $contrato) && $seguimiento ? 'Seguimiento registrado' : null])">
+        <x-proceso-contexto :etapa="$etapa" :siguiente="$accion" :responsable="$responsable" :hitos="array_filter([$contrato->formalizacion ? 'Contratación formalizada · Respaldo consumido' : null, $contrato->reservasRespaldo->contains(fn($r) => $r->liberado_at === null) ? 'Respaldo reservado' : null, $contrato->candidato_persona_id ? 'Candidato confirmado' : null, $estado === 'APROBADA_PARA_DOCUMENTO' ? 'Aprobación contractual registrada' : null, $puedeConsultarVigente ? 'PDF vigente generado' : null, Gate::allows('viewDocument', $contrato) && $seguimiento ? 'Seguimiento registrado' : null])">
             <div class="nexo-actions gap-3">
             @can('update', $contrato)<x-nexo-acceso href="#condiciones" titulo="Completar condiciones" />@endcan
             @can('decide', $contrato)<x-nexo-acceso href="#decision" titulo="Revisar contratación" />@endcan
@@ -48,7 +58,7 @@
             <p><strong>Cargo:</strong> {{ $contrato->cargo ?? 'Pendiente' }}</p>
             <p><strong>Estamento:</strong> {{ $contrato->estamento?->nombre ?? 'Pendiente' }} · <strong>Profesión:</strong> {{ $contrato->profesion?->nombre ?? 'No indicada' }}</p>
             <p><strong>Calidad contractual:</strong> {{ $contrato->calidadContractual?->nombre ?? 'Pendiente' }} · <strong>Jornada:</strong> {{ $contrato->jornada_horas === null ? 'Pendiente' : $contrato->jornada_horas.' horas semanales' }} · <strong>Grado E.U.S.:</strong> {{ $contrato->grado_eus ?? 'No indicado' }}</p>
-            <p><strong>Asignación:</strong> {{ $contrato->asignacion->liberado_at ? 'Liberada' : 'Activa' }} · <strong>Reserva del respaldo:</strong> {{ $contrato->reservasRespaldo->contains(fn ($reserva) => $reserva->liberado_at === null) ? 'Activa' : 'Liberada' }} · <strong>Reserva del candidato:</strong> {{ $contrato->reservasPersona->contains(fn ($reserva) => $reserva->liberado_at === null) ? 'Activa' : 'Sin reserva activa' }}</p>
+            <p><strong>Asignación:</strong> {{ $contrato->asignacion->liberado_at ? 'Liberada' : 'Activa' }} · <strong>Reserva del respaldo:</strong> {{ $contrato->formalizacion ? 'Consumida' : ($contrato->reservasRespaldo->contains(fn ($reserva) => $reserva->liberado_at === null) ? 'Activa' : 'Liberada') }} · <strong>Reserva del candidato:</strong> {{ $contrato->reservasPersona->contains(fn ($reserva) => $reserva->liberado_at === null) ? 'Activa' : 'Sin reserva activa' }}</p>
         </section>
         @can('update', $contrato)
             <form method="GET" action="{{ route('contratos-respaldo.show', $contrato) }}" class="nexo-panel">
@@ -111,6 +121,8 @@
             </form>
         @endcan
         @include('contratos-respaldo.documentacion')
+        @include('contratos-respaldo.incorporacion')
         <section class="nexo-panel"><h3 class="font-semibold">Historial</h3>@foreach($contrato->tramite->historial as $evento)<div class="mt-3 border-l-2 border-brand-primary/30 pl-4 py-2"><p>{{ $evento->occurred_at?->format('d-m-Y H:i') }} · {{ $evento->usuario?->name ?? 'Usuario no disponible' }} · {{ $evento->action_code }} · {{ $evento->estadoDestino?->nombre ?? 'Estado no disponible' }}</p>@if(filled($evento->observation))<p class="whitespace-pre-wrap">{{ $evento->observation }}</p>@endif</div>@endforeach</section>
+        @endif
     </div>
 </x-app-layout>

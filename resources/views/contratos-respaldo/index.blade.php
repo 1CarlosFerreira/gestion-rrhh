@@ -17,7 +17,8 @@
         @endif
         <section class="nexo-panel"><h3 class="font-semibold">Contrataciones</h3>
             @forelse ($contratos as $contrato)
-                <article class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 py-4"><div class="min-w-0"><a class="nexo-link font-mono" href="{{ route('contratos-respaldo.show', $contrato) }}">{{ $contrato->tramite->codigo }}</a><p class="mt-1">{{ $contrato->unidadReceptora->nombre }}</p></div><x-status-badge :estado="$contrato->tramite->estadoTramite" /><a class="nexo-link" href="{{ route('contratos-respaldo.show', $contrato) }}">Ver detalle</a></article>
+                <article class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 py-4"><div class="min-w-0"><a class="nexo-link font-mono" href="{{ route('contratos-respaldo.show', $contrato) }}">{{ $contrato->tramite->codigo }}</a><p class="mt-1">{{ $contrato->unidadReceptora->nombre }}</p></div>@php($etapa = $contrato->etapa())
+                    <div class="text-sm"><strong>{{ $etapa['etapa'] }}</strong><p>{{ $etapa['responsable'] }} · {{ $etapa['accion'] }}</p></div><a class="nexo-link" href="{{ route('contratos-respaldo.show', $contrato) }}">Ver detalle</a></article>
             @empty <p>No hay contrataciones en esta bandeja.</p> @endforelse
             {{ $contratos->links() }}
         </section>

@@ -1,5 +1,36 @@
 # Continuidad de Gestión RRHH
 
+<a id="cierre-f6"></a>
+## Cierre de DF-060 y Fase 6 · 28-12-2026
+
+El responsable humano aceptó funcionalmente en DEV la formalización e incorporación V3.1, FIX01 y FIX02, sin observaciones adicionales. DF-060 queda resuelta. Base Git `feature/v2-base-limpia` en `f395653`. Rige la [especificación funcional](NEXO_RRHH_ESPECIFICACION_FUNCIONAL_V3.1.md). Los bloqueos de DF-060 descritos en entregas anteriores son históricos.
+
+| Validación humana definitiva | Resultado |
+|---|---|
+| RH01 · Formalización y consumo | 5/5 |
+| RH02 · Confirmación y dotación | 5/5 tras FIX01 |
+| RH03 · Retraso, incorporación y trayectoria | 4/4 tras FIX01 y FIX02 |
+| RH04 · No presentación y derivación | 5/5 |
+| Total en DEV | 19/19 |
+
+FIX01 cerró F6-F01. En la revalidación intermedia quedaron conformes 10/11 criterios. FIX02 cerró F6-F02 mostrando motivo y estimación histórica del aviso en la línea temporal y separando las fechas en la ficha. HTTP autenticado en DEV con Gestión de Personas devolvió 200 y la estimación en ambas secciones. La prueba dirigida de trayectoria y autorización pasó con 11 aserciones usando fechas efectiva y estimada distintas.
+
+**Regresión de cierre.** Tras ambos ajustes, una ejecución general de `php artisan test --compact` (Unit y Feature, SQLite en memoria) terminó con 577 pruebas aprobadas, 4.529 aserciones, 14 omisiones MySQL opcionales y cero fallos en 230,49 s. Pint general conforme y diff revisado. Sin regresión conocida pendiente. Las dos pruebas concurrentes específicas se acreditan por QA previo. Los resultados HTTP y Vite históricos se detallan abajo y no se suman a esta corrida.
+
+**Pendientes fuera del cierre funcional.** Rectificaciones y recuperación excepcional DF-029 sujetas a procedimiento institucional. Plantillas NO OFICIAL, validación institucional con DocDigital pendiente, seguimiento manual y firma declarada sin verificación criptográfica. Continúan DT-F2-01–03 (deadlock real, vigilancia de autorización intermitente y dependencias), DT-F5-01 (deadlock documental real), DT-F6-01 (IDs en memoria antes de paginar), medición de Ausencias y expedientes a escala y evaluación del selector UX-F2-02. Se conserva el tratamiento visual previo y la transición de Reemplazos V2/V3. DEMO y preparación productiva quedan fuera del cierre.
+
+### Evidencia histórica anterior a la aceptación
+
+**Evidencia de desarrollo y autocorrección.** MySQL 8.4 en QA aislado, con bases sintéticas distintas de DEV y almacenamiento propio. La formalización simultánea produjo una aceptación y un rechazo, una evidencia, un consumo y una reserva de persona (1 prueba, 22 aserciones). La segunda prueba enfrentó dos confirmaciones y una reserva que compartía el último día del período. Se corrigió la consulta de prueba para identificar el respaldo activo por respaldo y asignación. Resultado final de esa prueba, 1/30, un solo vínculo y ninguna cobertura nueva incompatible.
+
+La ejecución SQLite en memoria de 576 pruebas dejó 566 conformes y diez fallos de renderizado de trayectoria. Se corrigió el bloque Blade y se repitieron los grupos correspondientes (24 casos, 23 conformes y una expectativa obsoleta sobre la regularización). Tras actualizar esa expectativa se reforzó DF-067 después de formalizar. Pasaron los 21 casos HTTP afectados con 433 aserciones. La cobertura de los 576 casos se acredita por ejecución general y regresiones dirigidas, sin sumar repeticiones como casos nuevos. Pint conforme en 379 archivos, Vite 58 módulos y diff sin errores.
+
+**Dictamen independiente consolidado.** El Tester recomendó **APROBAR CON OBSERVACIONES** y dejó constancia de la evidencia transferida. No identificó bloqueos técnicos. Sus dos observaciones fueron distinguir la cobertura SQLite por tandas y separar el estado histórico de DF-060 de la decisión actual. La validación de los cuatro casos sintéticos se ensayó en QA en memoria. El despliegue local requiere respaldo previo, migración incremental y alta aditiva de permisos. No sustituir permisos vigentes, firmar expedientes históricos ni ejecutar rectificaciones.
+
+**Revisión humana única.** En los expedientes de revisión F6, usar únicamente la autoridad, los PDF y las referencias ficticias. En el primero, Gestión de Personas valida la evidencia vigente y comprueba consumo completo con persona reservada, sin dotación. En el segundo, la jefatura registra el ingreso efectivo de hoy y comprueba el vínculo único. En el tercero informa retraso y luego confirma el ingreso, conservando la fecha de término. En el cuarto informa no presentación y Gestión de Personas comprueba su tarea, sin vínculo, reintegro ni liberación automática. Las plantillas permanecen NO OFICIAL. DF-029 y la validación institucional de DocDigital continúan fuera del incremento.
+
+**Preparación del ambiente funcional.** El ensayo aislado del guion de revisión en SQLite en memoria creó cuatro trámites nuevos. Se comprobó un caso con documento aprobado, tres formalizados, dos ingresos después de ejecutar los escenarios, dos reservas personales activas y un respaldo reservado. El código de revisión se mantiene fuera del repositorio. Los identificadores del ensayo de QA no corresponden a DEV. El respaldo protegido previo de DEV contiene 57 tablas, y los archivos privados están en un archivo separado. Ambos pasaron la comprobación SHA-256. Solo hay una migración pendiente, `2026_12_24_100000_formalizaciones_e_incorporaciones`. Se verificó su SQL en modo de simulación. La preparación de DEV sigue condicionada a la autorización específica de migración.
+
 ## Cierre documental V3.1, FIX01 y FIX02
 
 El 24-12-2026 el responsable humano aceptó definitivamente **Ausencia v3 y Contrataciones v4 con 4/4 criterios conformes y sin observaciones visuales**. Autorizó consolidar el incremento, FIX01 y FIX02 en un commit local sobre `feature/v2-base-limpia`, base `49b40ff`. Se integran los cambios documentales que ya estaban en el árbol de trabajo y el registro de cierre. Se conserva la presentación aceptada de la tarjeta vigente, la emisión de nuevas versiones y la evidencia de firma e historial. Las [propuestas 05](formato/05-propuesta-ausencia-formato-institucional.pdf) y [06](formato/06-propuesta-contratacion-formato-institucional.pdf) contienen ejemplos ficticios.

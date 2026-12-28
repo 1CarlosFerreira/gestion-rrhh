@@ -11,6 +11,7 @@ use App\Models\Persona;
 use App\Models\Profesion;
 use App\Models\RespaldoAsignacion;
 use App\Services\Accesos\AccesoOperativoService;
+use App\Services\Respaldos\AlcanceContratacion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,14 +19,18 @@ use Illuminate\View\View;
 
 class ContratoRespaldoController extends Controller
 {
-    public function index(Request $request, AccesoOperativoService $accesos): View
+    public function index(Request $request, AccesoOperativoService $accesos, AlcanceContratacion $alcance): View
     {
         Gate::authorize('viewAny', ContratoRespaldo::class);
         $gp = Gate::allows('reviewAny', ContratoRespaldo::class);
         $ids = $accesos->unidadesAccesibles($request->user(), now())->pluck('id');
         $filtros = $request->validate(['asignacion' => ['nullable', 'integer', 'min:1']]);
-        $contratos = ContratoRespaldo::query()->with(['tramite.estadoTramite', 'unidadReceptora'])
-            ->when(! $gp, fn ($q) => $q->whereIn('unidad_receptora_id', $ids))
+        $actor = $request->user();
+        $jefaturas = $alcance->unidadesJefatura($actor);
+        $contratos = ContratoRespaldo::query()->with(['tramite.estadoTramite', 'unidadReceptora', 'formalizacion.incorporacion', 'ultimoRetraso', 'firmaRegistrada'])
+            ->when(! $gp, fn ($q) => $q->where(fn ($c) => $c
+                ->whereIn('unidad_receptora_id', $actor->can('contratos_respaldo.ver') ? $ids : [])
+                ->orWhere(fn ($j) => $alcance->deJefatura($j, $actor, $jefaturas, false))))
             ->when($filtros['asignacion'] ?? null, fn ($q, $id) => $q->where('asignacion_id', $id))
             ->orderByDesc('id')->paginate(20)->withQueryString();
         $asignaciones = $request->user()->can('contratos_respaldo.crear')
@@ -53,12 +58,12 @@ class ContratoRespaldoController extends Controller
             'unidadReceptora', 'asignacion.solicitud.tramite.creador', 'asignacion.version',
             'respaldo.tramite', 'candidato', 'estamento', 'profesion', 'calidadContractual',
             'reservasRespaldo', 'reservasPersona', 'tramite.documentosGenerados.plantilla', 'tramite.documentosGenerados.adjunto',
-            'firmaRegistrada.adjunto', 'firmaRegistrada.documento.adjunto',
+            'formalizacion.incorporacion', 'ultimoRetraso', 'firmaRegistrada.adjunto', 'firmaRegistrada.documento.adjunto',
         ]);
         $estamentos = Estamento::query()->where('activo', true)->orderBy('nombre')->get();
         $profesiones = Profesion::query()->where('activo', true)->orderBy('nombre')->get();
         $calidades = CalidadContractual::query()->where('activo', true)->orderBy('nombre')->get();
-        $termino = trim((string) $request->query('buscar_candidato', ''));
+        $termino = $request->user()->can('update', $contrato) ? trim((string) $request->query('buscar_candidato', '')) : '';
         $candidatos = $termino === '' ? collect() : Persona::query()->where('active', true)
             ->buscar($termino)->orderBy('apellido_paterno')->limit(50)->get();
         if ($contrato->candidato !== null && ! $candidatos->contains('id', $contrato->candidato->id)) {

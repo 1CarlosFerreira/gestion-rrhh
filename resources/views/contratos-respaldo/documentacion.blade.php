@@ -11,7 +11,7 @@
 @if($interno || $compartido)
 <section id="documentacion" class="space-y-3 nexo-panel">
     <h3 class="font-semibold">Documentación contractual</h3>
-    <p class="text-sm text-amber-800">Formato NO OFICIAL. La evidencia de firma no formaliza la contratación ni consume el respaldo.</p>
+    <p class="text-sm text-amber-800">Formato NO OFICIAL. Gestión de Personas debe validar la evidencia de DocDigital. El sistema no verifica criptográficamente la firma.</p>
     @if($firmaVigente && ($interno || $puedeConsultarVigente))
         @include('contratos-respaldo.firma-documental')
     @endif
@@ -49,18 +49,6 @@
                     </form>
                 </x-documento-desplegable>
             @endcan
-            @if($seguimiento)
-                @can('registerSignature', $contrato)
-                    <x-documento-desplegable titulo="Registrar firma declarada" :abierto="$errors->hasAny(['autoridad_declarada', 'fecha_firma_declarada', 'firma'])">
-                        <form method="POST" enctype="multipart/form-data" action="{{ route('contratos-respaldo.documentos.signed', $contrato) }}" class="space-y-2">@csrf
-                            <label class="block">Autoridad firmante declarada <input class="w-full rounded border" name="autoridad_declarada" maxlength="255" required></label>
-                            <label class="block">Fecha de firma declarada <input class="rounded border" type="date" name="fecha_firma_declarada" required></label>
-                            <label class="block">PDF firmado <input type="file" name="archivo" accept="application/pdf" required></label>
-                            <button class="nexo-action">Registrar PDF firmado</button>
-                        </form>
-                    </x-documento-desplegable>
-                @endcan
-            @endif
         @endif
         <x-documento-desplegable titulo="Devolver para revisión contractual" :abierto="$errors->has('motivo')">
             <form method="POST" action="{{ route('contratos-respaldo.documentos.return', $contrato) }}" class="space-y-2">@csrf
@@ -98,9 +86,24 @@
             @endif
         </x-documento-desplegable>
     @endif
-    <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-        <h4 class="font-semibold">Formalización definitiva pendiente</h4>
-        <p>Formalización y consumo pendientes de definición institucional.</p>
-    </div>
+    @if($contrato->formalizacion)
+        <div class="rounded-lg bg-emerald-50 p-3 text-sm">
+            <h4 class="font-semibold">Contratación formalizada</h4>
+            <p>Respaldo consumido el {{ $contrato->formalizacion->formalizado_at->format('d/m/Y H:i') }}.</p>
+            @if($interno)
+                <p>Referencia administrativa: {{ $contrato->formalizacion->referencia }} · Validó {{ $contrato->formalizacion->validador->name }}.</p>
+            @endif
+        </div>
+    @elseif($estado === 'APROBADA_PARA_DOCUMENTO')
+        <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            <h4 class="font-semibold">Formalización definitiva pendiente</h4>
+            <p>Gestión de Personas debe validar el memorándum firmado de la versión vigente. Esta acción consume el respaldo completo y mantiene la reserva del candidato hasta que se confirme su ingreso o se resuelva administrativamente.</p>
+        </div>
+        @can('formalize', $contrato)
+            @if($vigente && $seguimiento && (!$firma || $firmaVigente))
+                @include('contratos-respaldo.formalizar')
+            @endif
+        @endcan
+    @endif
 </section>
 @endif

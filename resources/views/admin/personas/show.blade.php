@@ -198,9 +198,7 @@
                                             <p class="mt-1 text-xs text-gray-500">{{ $vinculo->estamento->nombre }} · {{ $vinculo->profesion?->nombre ?? 'Sin profesión' }}</p>
                                             <p class="text-xs text-gray-500">{{ $vinculo->calidadContractual->nombre }}@if($vinculo->grado_eus) · Grado {{ $vinculo->grado_eus }}@endif</p>
                                             <p class="mt-2 text-sm text-gray-700">{{ $vinculo->vigente_desde->format('d/m/Y') }} → {{ $vinculo->vigente_hasta?->format('d/m/Y') ?? 'Actualidad' }}</p>
-                                            @if ($vinculo->esGeneradoPorTramite())
-                                                <p class="mt-2 text-xs font-medium text-brand-primary-dark">Generado por trámite {{ $vinculo->tramiteOrigen->codigo }}</p>
-                                            @endif
+                                            @include('admin.dotacion.partials.origen-tramite')
 
                                             @can('update', $vinculo)
                                                 <div class="mt-4 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-3">

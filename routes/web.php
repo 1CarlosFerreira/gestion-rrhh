@@ -19,6 +19,7 @@ use App\Http\Controllers\ContratoDocumentoController;
 use App\Http\Controllers\ContratoRespaldoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GestionPersonasReemplazoController;
+use App\Http\Controllers\IncorporacionContratoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReemplazoController;
 use App\Http\Controllers\ReemplazoDocumentoController;
@@ -39,6 +40,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/{contrato}/documentos/previsualizar', [ContratoDocumentoController::class, 'preview'])->name('documentos.preview');
         Route::post('/{contrato}/documentos', [ContratoDocumentoController::class, 'generate'])->name('documentos.generate');
         Route::post('/{contrato}/documentos/seguimiento', [ContratoDocumentoController::class, 'track'])->name('documentos.track');
+        Route::post('/{contrato}/documentos/formalizar', [ContratoDocumentoController::class, 'formalize'])->name('documentos.formalizar');
+        Route::post('/{contrato}/incorporacion/confirmar', [IncorporacionContratoController::class, 'confirmar'])->name('incorporacion.confirmar');
+        Route::post('/{contrato}/incorporacion/retrasar', [IncorporacionContratoController::class, 'retrasar'])->name('incorporacion.retrasar');
+        Route::post('/{contrato}/incorporacion/no-presentacion', [IncorporacionContratoController::class, 'noPresentacion'])->name('incorporacion.no-presentacion');
         Route::post('/{contrato}/documentos/firma', [ContratoDocumentoController::class, 'signed'])->name('documentos.signed');
         Route::post('/{contrato}/documentos/devolver', [ContratoDocumentoController::class, 'returnForCorrection'])->name('documentos.return');
         Route::get('/{contrato}/documentos/{documento}', [ContratoDocumentoController::class, 'document'])->name('documentos.view');

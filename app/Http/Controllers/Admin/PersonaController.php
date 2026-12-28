@@ -106,7 +106,7 @@ class PersonaController extends Controller
                 : $accesos->unidadesAccesibles($request->user(), today());
 
             $vinculos = $persona->vinculosDotacion()
-                ->with(['unidad', 'estamento', 'profesion', 'calidadContractual', 'tramiteOrigen'])
+                ->with(['unidad', 'estamento', 'profesion', 'calidadContractual', 'tramiteOrigen.contratoRespaldo.unidadReceptora', 'tramiteOrigen.contratoRespaldo.tramite.estadoTramite'])
                 ->whereIn('unidad_organizacional_id', $unidades->pluck('id'))
                 ->orderByDesc('vigente_desde')
                 ->get();

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Accesos\AccesoOperativoService;
 use App\Services\Ausencias\ConsultarBandejasAusencia;
 use App\Services\Reemplazos\AlcanceSolicitudReemplazoService;
+use App\Services\Respaldos\AlcanceContratacion;
 use App\Services\Respaldos\AutoridadRespaldoService;
 use App\Services\SolicitudesContrato\ContextoSolicitudContratoService;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ class ConsultarCentroTrabajo
 {
     public const PROCESOS = ['AUSENCIA' => 'Ausencias', 'RESPALDO_ADMINISTRATIVO' => 'Banco de respaldos', 'SOLICITUD_RESPALDO' => 'Solicitudes de respaldo', 'CONTRATO_RESPALDO' => 'Contrataciones', 'REEMPLAZO' => 'Reemplazos V2/V3'];
 
-    public function __construct(private readonly ConsultarBandejasAusencia $ausencias, private readonly AccesoOperativoService $accesos, private readonly AlcanceSolicitudReemplazoService $alcanceReemplazos, private readonly ContextoSolicitudContratoService $contextoReemplazos, private readonly AutoridadRespaldoService $autoridadRespaldo) {}
+    public function __construct(private readonly ConsultarBandejasAusencia $ausencias, private readonly AccesoOperativoService $accesos, private readonly AlcanceSolicitudReemplazoService $alcanceReemplazos, private readonly ContextoSolicitudContratoService $contextoReemplazos, private readonly AutoridadRespaldoService $autoridadRespaldo, private readonly AlcanceContratacion $alcanceContratacion) {}
 
     public function tareas(User $actor, array $filtros = []): Builder
     {
@@ -34,7 +35,7 @@ class ConsultarCentroTrabajo
 
     private function consulta(User $actor, bool $tareas, array $filtros): Builder
     {
-        $query = Tramite::query()->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia', 'respaldoAdministrativo', 'solicitudRespaldo', 'contratoRespaldo']);
+        $query = Tramite::query()->with(['tipoTramite', 'estadoTramite', 'unidadOrganizacional', 'ausencia', 'respaldoAdministrativo.formalizacion', 'solicitudRespaldo', 'contratoRespaldo.formalizacion.incorporacion', 'contratoRespaldo.firmaRegistrada', 'contratoRespaldo.ultimoRetraso']);
         $query->select('tramites.*')->selectRaw('tramites.unidad_organizacional_id as unidad_trabajo_id');
         if (! $actor->active) {
             return $query->whereRaw('1 = 0');
@@ -98,8 +99,13 @@ class ConsultarCentroTrabajo
 
             if ($actor->can('viewAny', ContratoRespaldo::class)) {
                 $gp = $actor->can('reviewAny', ContratoRespaldo::class);
+                $jefaturas = $this->alcanceContratacion->unidadesJefatura($actor);
+                if ($jefaturas->isNotEmpty()) {
+                    $visible->orWhere(fn (Builder $q) => $this->tipo($q, 'CONTRATO_RESPALDO')
+                        ->whereHas('contratoRespaldo', fn (Builder $c) => $this->alcanceContratacion->deJefatura($c, $actor, $jefaturas, $tareas)));
+                }
                 $visible->orWhere(fn (Builder $q) => $this->tipo($q, 'CONTRATO_RESPALDO')
-                    ->whereHas('contratoRespaldo', fn (Builder $c) => $c->when(! $gp, fn (Builder $c) => $c->whereIn('unidad_receptora_id', $unidades)))
+                    ->whereHas('contratoRespaldo', fn (Builder $c) => $c->when(! $gp, fn (Builder $c) => $c->whereIn('unidad_receptora_id', $actor->can('contratos_respaldo.ver') ? $unidades : [])))
                     ->when($tareas, fn (Builder $q) => $q->where(function (Builder $c) use ($actor, $gp): void {
                         $c->whereRaw('1 = 0');
                         if ($gp && $actor->can('contratos_respaldo.decidir')) {
@@ -108,6 +114,12 @@ class ConsultarCentroTrabajo
                         if ($gp && $actor->can('contratos_respaldo.documentar')) {
                             $c->orWhere(fn (Builder $d) => $d->whereHas('estadoTramite', fn (Builder $e) => $e->where('codigo', 'APROBADA_PARA_DOCUMENTO'))
                                 ->whereHas('contratoRespaldo', fn (Builder $v) => $v->whereDoesntHave('firmaRegistrada')));
+                        }
+                        if ($gp) {
+                            $c->orWhereHas('estadoTramite', fn (Builder $e) => $e->where('codigo', 'NO_PRESENTACION'));
+                            if ($actor->can('contratos_respaldo.formalizar') && $actor->can('contratos_respaldo.registrar_firma') && $actor->can('contratos_respaldo.documentar')) {
+                                $c->orWhereHas('estadoTramite', fn (Builder $e) => $e->where('codigo', 'APROBADA_PARA_DOCUMENTO'));
+                            }
                         }
                         if ($actor->can('contratos_respaldo.editar')) {
                             $c->orWhereHas('estadoTramite', fn (Builder $e) => $e->whereIn('codigo', ['BORRADOR', 'DEVUELTA_PARA_CORRECCION']));

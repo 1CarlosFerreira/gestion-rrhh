@@ -25,14 +25,16 @@ class RespaldoAdministrativoController extends Controller
         Gate::authorize('viewAny', RespaldoAdministrativo::class);
         $filtros = $request->validate([
             'buscar' => ['nullable', 'string', 'max:100'], 'origen' => ['nullable', 'in:AUSENCIA,EXTERNO'],
-            'estado' => ['nullable', 'in:PENDIENTE_AUTORIZACION,DISPONIBLE,RECHAZADO'],
+            'estado' => ['nullable', 'in:PENDIENTE_AUTORIZACION,DISPONIBLE,CONSUMIDO,RECHAZADO'],
             'unidad' => ['nullable', 'integer'], 'fecha_desde' => ['nullable', 'date_format:Y-m-d'],
             'fecha_hasta' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $buscar = trim($filtros['buscar'] ?? '');
-        $respaldos = RespaldoAdministrativo::query()->with(['tramite.estadoTramite', 'vigente.funcionario', 'vigente.unidad'])
+        $respaldos = RespaldoAdministrativo::query()->with(['formalizacion', 'tramite.estadoTramite', 'vigente.funcionario', 'vigente.unidad'])
             ->when($filtros['origen'] ?? null, fn ($q, $origen) => $q->where('origen', $origen))
-            ->when($filtros['estado'] ?? null, fn ($q, $estado) => $q->whereHas('tramite.estadoTramite', fn ($e) => $e->where('codigo', $estado)))
+            ->when($filtros['estado'] ?? null, fn ($q, $estado) => $estado === 'CONSUMIDO'
+                ? $q->whereHas('formalizacion')
+                : $q->whereDoesntHave('formalizacion')->whereHas('tramite.estadoTramite', fn ($e) => $e->where('codigo', $estado)))
             ->when($buscar !== '', function ($q) use ($buscar): void {
                 $q->where(function ($q) use ($buscar): void {
                     $q->whereHas('tramite', fn ($t) => $t->where('codigo', 'like', $buscar.'%'))

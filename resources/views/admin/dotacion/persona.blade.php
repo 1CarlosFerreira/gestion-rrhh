@@ -48,9 +48,7 @@
                                 <header class="flex items-start justify-between gap-3 border-b border-brand-primary/20 pb-3">
                                     <div class="min-w-0">
                                         <h3 class="truncate font-semibold text-gray-900">{{ $estructura->ruta($vinculo->unidad) }}</h3>
-                                        @if ($vinculo->esGeneradoPorTramite())
-                                            <p class="mt-1 text-xs font-medium text-brand-primary-dark">Generado por trámite @can('view', $vinculo->tramiteOrigen)<a class="underline hover:text-brand-primary-dark" href="{{ route('reemplazos.show', $vinculo->tramiteOrigen) }}">{{ $vinculo->tramiteOrigen->codigo }}</a>@else{{ $vinculo->tramiteOrigen->codigo }}@endcan</p>
-                                        @endif
+                                        @include('admin.dotacion.partials.origen-tramite')
                                     </div>
                                     <span class="inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold {{ $estadoVinculo === 'VIGENTE' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800' }}">{{ $estadoVinculo }}</span>
                                 </header>
@@ -91,9 +89,7 @@
                                         <h3 class="font-semibold text-gray-900">{{ $estructura->ruta($vinculo->unidad) }}</h3>
                                         <span class="inline-flex rounded-full bg-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700">FINALIZADO</span>
                                     </div>
-                                    @if ($vinculo->esGeneradoPorTramite())
-                                        <p class="mt-1 text-xs font-medium text-brand-primary-dark">Generado por trámite @can('view', $vinculo->tramiteOrigen)<a class="underline hover:text-brand-primary-dark" href="{{ route('reemplazos.show', $vinculo->tramiteOrigen) }}">{{ $vinculo->tramiteOrigen->codigo }}</a>@else{{ $vinculo->tramiteOrigen->codigo }}@endcan</p>
-                                    @endif
+                                    @include('admin.dotacion.partials.origen-tramite')
                                 </div>
                                 <p class="shrink-0 text-sm font-medium text-gray-700">{{ $vinculo->vigente_desde->format('d/m/Y') }} → {{ $vinculo->vigente_hasta?->format('d/m/Y') ?? '-' }}</p>
                             </div>

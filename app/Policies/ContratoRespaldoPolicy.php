@@ -8,10 +8,11 @@ use App\Models\RespaldoAsignacion;
 use App\Models\TramiteAdjunto;
 use App\Models\User;
 use App\Services\Accesos\AccesoOperativoService;
+use App\Services\Responsabilidades\ResponsabilidadInstitucionalService;
 
 class ContratoRespaldoPolicy
 {
-    public function __construct(private readonly AccesoOperativoService $accesos) {}
+    public function __construct(private readonly AccesoOperativoService $accesos, private readonly ResponsabilidadInstitucionalService $responsabilidades) {}
 
     public function reviewAny(User $actor): bool
     {
@@ -20,7 +21,8 @@ class ContratoRespaldoPolicy
 
     public function viewAny(User $actor): bool
     {
-        return $this->reviewAny($actor) || ($actor->active && $actor->can('contratos_respaldo.ver'));
+        return $this->reviewAny($actor) || $this->chiefAccess($actor)
+            || ($actor->active && $actor->can('contratos_respaldo.ver'));
     }
 
     public function create(User $actor, RespaldoAsignacion $asignacion): bool
@@ -29,9 +31,35 @@ class ContratoRespaldoPolicy
             && $this->accesos->tieneAcceso($actor, $asignacion->unidadReceptora, now());
     }
 
+    private function chiefAccess(User $actor): bool
+    {
+        return $actor->active && $actor->hasRole('Jefatura') && $actor->can('contratos_respaldo.incorporar');
+    }
+
+    public function destinationChief(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $this->chiefAccess($actor) && $actor->persona_id !== $contrato->candidato_persona_id
+            && in_array($contrato->tramite->estadoTramite?->codigo, ['FORMALIZADA', 'INCORPORADA', 'NO_PRESENTACION'], true)
+            && $contrato->unidadReceptora->activo
+            && $this->responsabilidades->responsableVigente($contrato->unidadReceptora, now())?->persona?->user?->is($actor) === true;
+    }
+
+    public function incorporate(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $contrato->tramite->estadoTramite?->codigo === 'FORMALIZADA'
+            && $this->destinationChief($actor, $contrato) && $contrato->formalizacion()->exists();
+    }
+
+    public function formalize(User $actor, ContratoRespaldo $contrato): bool
+    {
+        return $this->reviewAny($actor) && $actor->can('contratos_respaldo.formalizar')
+            && $actor->can('contratos_respaldo.registrar_firma') && $actor->can('contratos_respaldo.documentar')
+            && $contrato->tramite->estadoTramite?->codigo === 'APROBADA_PARA_DOCUMENTO';
+    }
+
     public function view(User $actor, ContratoRespaldo $contrato): bool
     {
-        return $this->reviewAny($actor) || ($actor->active && $actor->can('contratos_respaldo.ver')
+        return $this->reviewAny($actor) || $this->destinationChief($actor, $contrato) || ($actor->active && $actor->can('contratos_respaldo.ver')
             && $this->accesos->tieneAcceso($actor, $contrato->unidadReceptora, now()));
     }
 
@@ -55,7 +83,7 @@ class ContratoRespaldoPolicy
     public function cancel(User $actor, ContratoRespaldo $contrato): bool
     {
         return $this->reviewAny($actor) && $actor->can('contratos_respaldo.cancelar')
-            && $contrato->tramite->estadoTramite?->codigo !== 'CANCELADA'
+            && $contrato->tramite->estadoTramite?->codigo !== 'CANCELADA' && ! $contrato->formalizacion()->exists()
             && ! $contrato->firmaRegistrada()->exists();
     }
 
@@ -104,7 +132,7 @@ class ContratoRespaldoPolicy
 
         return $this->viewSharedDocuments($actor, $contrato)
             && $documento->status === 'VIGENTE'
-            && $contrato->tramite->estadoTramite?->codigo === 'APROBADA_PARA_DOCUMENTO'
+            && in_array($contrato->tramite->estadoTramite?->codigo, ['APROBADA_PARA_DOCUMENTO', 'FORMALIZADA', 'INCORPORADA', 'NO_PRESENTACION'], true)
             && $contrato->candidato !== null
             && ($documento->metadata['candidato']['rut'] ?? null) === $contrato->candidato->rut
             && $documento->adjunto->status === 'ACTIVO';

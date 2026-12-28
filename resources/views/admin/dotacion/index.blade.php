@@ -254,7 +254,10 @@
                                                 @endcan
                                             </p>
                                         </div>
-                                    @elseif ($coberturas->isNotEmpty())
+                                    @elseif ($vinculo->tramiteOrigen?->contratoRespaldo)
+                                        @include('admin.dotacion.partials.origen-tramite')
+                                    @endif
+                                    @if ($coberturas->isNotEmpty())
                                         <div class="mt-3 space-y-2">
                                             @foreach ($coberturas as $cobertura)
                                                 <div class="rounded-lg border border-brand-primary/20 bg-brand-primary-soft/60 px-3 py-2 text-sm">

@@ -23,7 +23,7 @@ class ConsultarDocumentosPersona
         if ($interno || ($actor->hasRole('Solicitante') && $actor->can('contratos_respaldo.consultar_documentos') && $actor->can('contratos_respaldo.ver'))) {
             ContratoRespaldo::query()->whereHas('tramite.documentosGenerados', fn ($q) => $q->where('metadata->candidato->rut', $persona->rut))
                 ->when(! $interno, fn ($q) => $q->whereIn('unidad_receptora_id', app(AccesoOperativoService::class)->unidadesAccesibles($actor, now())->pluck('id')))
-                ->with(['tramite.documentosGenerados.adjunto', 'tramite.estadoTramite', 'candidato', 'unidadReceptora', 'firmaRegistrada.adjunto', 'firmaRegistrada.documento.adjunto'])
+                ->with(['tramite.documentosGenerados.adjunto', 'tramite.estadoTramite', 'candidato', 'unidadReceptora', 'firmaRegistrada.adjunto', 'firmaRegistrada.documento.adjunto', 'formalizacion.incorporacion', 'ultimoRetraso'])
                 ->when($interno, fn ($q) => $q->with(['tramite.historial', 'tramite.adjuntos']))
                 ->chunkById(100, function ($contratos) use ($persona, $filas, $interno): void {
                     foreach ($contratos as $contrato) {
@@ -32,7 +32,7 @@ class ConsultarDocumentosPersona
                                 continue;
                             }
                             $filas->push($this->fila($documento->adjunto, 'Memorándum generado', $contrato->tramite->codigo,
-                                $documento->version, $documento->status, route('contratos-respaldo.documentos.view', [$contrato, $documento])) + ['categoria' => 'memorandum', 'interno' => $interno]);
+                                $documento->version, $documento->status, route('contratos-respaldo.documentos.view', [$contrato, $documento])) + ['categoria' => 'memorandum', 'interno' => $interno, 'etapa' => $documento->status === 'VIGENTE' ? $contrato->etapa() : null, 'formalizado' => $contrato->formalizacion !== null]);
                             foreach ($interno ? $contrato->tramite->historial : [] as $evento) {
                                 if (($evento->metadata['documento_generado_id'] ?? null) != $documento->id || $evento->action_code !== 'REGISTRAR_ENVIO_DOCDIGITAL') {
                                     continue;

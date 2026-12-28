@@ -152,7 +152,7 @@ class DocumentacionContratoTest extends TestCase
             ->assertSee('Evidencia de seguimiento DocDigital')
             ->assertSee('PDF con firma declarada (sin verificación)')
             ->assertSee(route('contratos-respaldo.documentos.view', [$this->contrato, $primero]))
-            ->assertSeeInOrder(['Evidencia de firma declarada registrada', 'Corresponde al memorándum · Versión 2 (VIGENTE)', 'Última versión generada para esta persona', 'Versión 2', 'VIGENTE', 'Versiones anteriores', 'Versión 1', 'REEMPLAZADO', 'Evidencia de seguimiento DocDigital', 'Formalización definitiva pendiente'])
+            ->assertSeeInOrder(['Evidencia de firma declarada registrada', 'Corresponde al memorándum · Versión 2 (VIGENTE)', 'Última versión generada para esta persona', 'Versión 2', 'VIGENTE', 'Versiones anteriores', 'Versión 1', 'REEMPLAZADO', 'Evidencia de seguimiento DocDigital', 'Formalización definitiva pendiente', 'Revisar y validar expresamente la evidencia previa.'])
             ->assertDontSee('Sin memorándum vigente asociado a esta persona.');
         $firma = $this->contrato->fresh()->firmaRegistrada;
         $urlFirma = route('contratos-respaldo.documentos.attachment', [$this->contrato, $firma->adjunto_id]);
@@ -179,11 +179,13 @@ class DocumentacionContratoTest extends TestCase
 
         $this->actingAs($this->gp)->get(route('contratos-respaldo.show', $this->contrato))
             ->assertOk()->assertSee('REF-FICTICIA-01')->assertSee('Autoridad ficticia')
-            ->assertSee('Formalización y consumo pendientes')
+            ->assertSee('Formalización definitiva pendiente')->assertSee('Regularizar firma declarada')
+            ->assertSee(route('contratos-respaldo.documentos.formalizar', $this->contrato))
             ->assertSeeInOrder(['Evidencia de firma declarada registrada', 'Corresponde al memorándum · Versión 2 (VIGENTE)', 'Última versión generada', 'Versión 2', 'VIGENTE', 'Versiones anteriores', 'Versión 1', 'REEMPLAZADO', 'Evidencia de seguimiento DocDigital'])
             ->assertSee('REF-HISTORICA');
         $this->actingAs($this->solicitante)->get(route('contratos-respaldo.show', $this->contrato))
-            ->assertOk()->assertSee($urlFirma)->assertSee($urlVigente)->assertDontSee('REF-FICTICIA-01')->assertDontSee('Autoridad ficticia')->assertDontSee('Versiones anteriores')->assertDontSee('Generar versión PDF');
+            ->assertOk()->assertSee($urlFirma)->assertSee($urlVigente)->assertDontSee('Regularizar firma declarada')
+            ->assertDontSee(route('contratos-respaldo.documentos.formalizar', $this->contrato))->assertDontSee('REF-FICTICIA-01')->assertDontSee('Autoridad ficticia')->assertDontSee('Versiones anteriores')->assertDontSee('Generar versión PDF');
         $this->actingAs($this->gp)->post(route('contratos-respaldo.documentos.signed', $this->contrato),
             ['autoridad_declarada' => 'Otra', 'fecha_firma_declarada' => '2027-01-03',
                 'archivo' => $this->pdfSubido($segundo)])->assertForbidden();

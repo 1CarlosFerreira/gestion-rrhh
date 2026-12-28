@@ -4,6 +4,7 @@ namespace App\Actions\Respaldos;
 
 use App\Actions\Tramites\GenerarCodigoTramite;
 use App\Actions\Tramites\TransicionarTramite;
+use App\Models\ContratoFormalizacion;
 use App\Models\ContratoRespaldo;
 use App\Models\DocumentoGenerado;
 use App\Models\EstadoTramite;
@@ -70,6 +71,7 @@ class GestionarContratosRespaldo
     private function crearBajoBloqueo(User $actor, RespaldoAdministrativo $respaldo, RespaldoAsignacion $asignacion, array $propuesta = []): ContratoRespaldo
     {
         if ($asignacion->liberado_at !== null || $respaldo->version_vigente_id !== $asignacion->version_id
+            || ContratoFormalizacion::query()->where('respaldo_id', $respaldo->id)->exists()
             || ! DB::table('respaldo_asignaciones_activas')->where('respaldo_id', $respaldo->id)->where('asignacion_id', $asignacion->id)->exists()
             || DB::table('reservas_contrato_respaldo_activas')->where('respaldo_id', $respaldo->id)->exists()) {
             throw ValidationException::withMessages(['asignacion' => 'La asignación ya no admite una contratación nueva.']);
@@ -159,6 +161,10 @@ class GestionarContratosRespaldo
 
     public function transitar(ContratoRespaldo $contrato, User $actor, string $accion, ?string $motivo = null, ?int $grado = null): void
     {
+        if (! in_array($accion, ['ENVIAR', 'REENVIAR', 'DEVOLVER', 'APROBAR', 'DEVOLVER_DOCUMENTO'], true)) {
+            throw ValidationException::withMessages(['accion' => 'La acción requiere su operación contractual específica.']);
+        }
+
         $actual = ContratoRespaldo::query()->findOrFail($contrato->id);
         $ids = array_filter([$actual->asignacion->version()->value('funcionario_origen_id'), $actual->candidato_persona_id]);
         $candidatoAnterior = $actual->candidato_persona_id;

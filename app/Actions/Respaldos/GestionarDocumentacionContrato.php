@@ -74,14 +74,26 @@ class GestionarDocumentacionContrato
                 ->where('metadata->documento_generado_id', $documento->id)->exists()) {
                 throw ValidationException::withMessages(['firma' => 'Registre primero el seguimiento DocDigital de esta versión.']);
             }
-            $firma = ContratoFirmaRegistrada::query()->create([
-                'contrato_id' => $locked->id, 'documento_generado_id' => $documento->id,
-                'adjunto_id' => $adjunto->id, 'autoridad_declarada' => trim($autoridad),
-                'fecha_firma_declarada' => $fechaFirma, 'registrado_por' => $actor->id, 'registrado_at' => now(),
-            ]);
-            $this->historia($locked, $actor, 'REGISTRAR_FIRMA_DECLARADA', null,
-                ['firma_registrada_id' => $firma->id, 'documento_generado_id' => $documento->id, 'adjunto_id' => $adjunto->id]);
+            $this->registrarFirmaBajoBloqueo($locked, $actor, $documento, $adjunto, $autoridad, $fechaFirma);
         });
+    }
+
+    public function registrarFirmaBajoBloqueo(ContratoRespaldo $contrato, User $actor, DocumentoGenerado $documento, TramiteAdjunto $adjunto, string $autoridad, string $fechaFirma): ContratoFirmaRegistrada
+    {
+        Gate::forUser($actor)->authorize('registerSignature', $contrato);
+        if (DB::transactionLevel() === 0 || $documento->tramite_id !== $contrato->tramite_id
+            || $documento->status !== 'VIGENTE' || $adjunto->tramite_id !== $contrato->tramite_id) {
+            throw ValidationException::withMessages(['firma' => 'La firma requiere el documento y la evidencia del contrato vigente.']);
+        }
+        $firma = ContratoFirmaRegistrada::query()->create([
+            'contrato_id' => $contrato->id, 'documento_generado_id' => $documento->id,
+            'adjunto_id' => $adjunto->id, 'autoridad_declarada' => trim($autoridad),
+            'fecha_firma_declarada' => $fechaFirma, 'registrado_por' => $actor->id, 'registrado_at' => now(),
+        ]);
+        $this->historia($contrato, $actor, 'REGISTRAR_FIRMA_DECLARADA', null,
+            ['firma_registrada_id' => $firma->id, 'documento_generado_id' => $documento->id, 'adjunto_id' => $adjunto->id]);
+
+        return $firma;
     }
 
     private function registrarArchivo(ContratoRespaldo $contrato, User $actor, UploadedFile $archivo, string $permiso, callable $registrar): void
@@ -187,7 +199,7 @@ class GestionarDocumentacionContrato
         ];
     }
 
-    private function documentoVigente(ContratoRespaldo $contrato): DocumentoGenerado
+    public function documentoVigente(ContratoRespaldo $contrato): DocumentoGenerado
     {
         $documento = DocumentoGenerado::query()->with('adjunto')->where('tramite_id', $contrato->tramite_id)
             ->where('status', 'VIGENTE')->first();

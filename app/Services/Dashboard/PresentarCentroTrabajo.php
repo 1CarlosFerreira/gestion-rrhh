@@ -23,6 +23,7 @@ class PresentarCentroTrabajo
         }
         $proceso = $tramite->tipoTramite->codigo;
         $estado = $tramite->estadoTramite->codigo;
+        $etapa = $proceso === 'CONTRATO_RESPALDO' ? $tramite->contratoRespaldo->etapa() : null;
         $accion = 'Consultar';
         $href = match ($proceso) {
             'AUSENCIA' => route($estado === 'APROBADA' ? 'ausencias.historial' : 'ausencias.resumen', $tramite),
@@ -42,7 +43,9 @@ class PresentarCentroTrabajo
                 'CONTRATO_RESPALDO' => match ($estado) {
                     'BORRADOR' => ['Continuar contratación', $href],
                     'DEVUELTA_PARA_CORRECCION' => ['Corregir contrato', $href],
-                    'APROBADA_PARA_DOCUMENTO' => ['Gestionar documento', $href],
+                    'APROBADA_PARA_DOCUMENTO' => [$tramite->contratoRespaldo->firmaRegistrada ? 'Regularizar firma histórica' : 'Gestionar documento', $href],
+                    'FORMALIZADA' => ['Confirmar incorporación o informar incidencia', $href],
+                    'NO_PRESENTACION' => ['Revisar no presentación', $href],
                     default => ['Revisar contrato', $href],
                 },
                 default => $estado === 'DEVUELTA_PARA_CORRECCION'
@@ -55,7 +58,9 @@ class PresentarCentroTrabajo
             'proceso' => ConsultarCentroTrabajo::PROCESOS[$proceso] ?? $tramite->tipoTramite->nombre,
             'codigo' => $tramite->codigo,
             'unidad' => $tramite->unidadOrganizacional?->nombre ?? 'Sin unidad',
-            'estado' => $tramite->estadoTramite->nombre,
+            'estado' => $etapa['etapa'] ?? ($tramite->respaldoAdministrativo?->formalizacion ? 'Respaldo consumido' : $tramite->estadoTramite->nombre),
+            'responsable' => $etapa['responsable'] ?? null,
+            'siguiente' => $etapa['accion'] ?? null,
             'accion' => $accion,
             'fecha' => $tramite->submitted_at ?? $tramite->updated_at,
             'href' => $href,

@@ -24,6 +24,11 @@ class RespaldoAdministrativo extends Model
         static::deleting(fn () => throw new LogicException('Los respaldos administrativos no se eliminan.'));
     }
 
+    public function formalizacion(): HasOne
+    {
+        return $this->hasOne(ContratoFormalizacion::class, 'respaldo_id');
+    }
+
     public function tramite(): BelongsTo
     {
         return $this->belongsTo(Tramite::class);

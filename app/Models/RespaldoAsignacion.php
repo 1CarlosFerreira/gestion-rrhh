@@ -49,12 +49,14 @@ class RespaldoAsignacion extends Model
     public function contratoActivo(): HasOne
     {
         return $this->hasOne(ContratoRespaldo::class, 'asignacion_id')
-            ->whereHas('reservasRespaldo', fn (Builder $q) => $q->whereNull('liberado_at'));
+            ->where(fn (Builder $query) => $query->whereHas('formalizacion')
+                ->orWhereHas('reservasRespaldo', fn (Builder $q) => $q->whereNull('liberado_at')));
     }
 
     public function scopeElegiblesParaContratacion(Builder $query): Builder
     {
         return $query->whereNull('respaldo_asignaciones.liberado_at')
+            ->whereDoesntHave('respaldo.formalizacion')
             ->whereHas('respaldo', fn (Builder $q) => $q->whereColumn('respaldos_administrativos.version_vigente_id', 'respaldo_asignaciones.version_id'))
             ->whereExists(fn ($q) => $q->selectRaw('1')->from('respaldo_asignaciones_activas')
                 ->whereColumn('respaldo_asignaciones_activas.respaldo_id', 'respaldo_asignaciones.respaldo_id')

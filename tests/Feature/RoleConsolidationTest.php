@@ -26,6 +26,7 @@ class RoleConsolidationTest extends TestCase
         $this->assertSame([], Role::findByName('Funcionario')->permissions()->pluck('name')->all());
         $this->assertEqualsCanonicalizing(['respaldos.autorizar_externo'], Role::findByName('Jefatura GP')->permissions()->pluck('name')->all());
         $this->assertEqualsCanonicalizing([
+            'contratos_respaldo.incorporar',
             'ausencias.autorizar_jefatura',
             'ausencias.ver_historial',
             'dotacion.ver',
@@ -73,6 +74,7 @@ class RoleConsolidationTest extends TestCase
             'contratos_respaldo.documentar',
             'contratos_respaldo.seguimiento_documental',
             'contratos_respaldo.registrar_firma',
+            'contratos_respaldo.formalizar',
             'respaldos.ver',
             'respaldos.registrar',
             'respaldos.corregir',
@@ -109,14 +111,14 @@ class RoleConsolidationTest extends TestCase
         $this->assertFalse(Role::findByName('Jefatura')->hasAnyPermission(['respaldos.ver', 'respaldos.registrar', 'respaldos.corregir', 'respaldos.autorizar_externo']));
         $this->assertFalse(Permission::query()->whereIn('name', ['tramites.ver_propios', 'tramites.ver_unidad'])->exists());
         $this->assertEqualsCanonicalizing(
-            Permission::query()->whereNotIn('name', ['reemplazos.anular_enviadas', 'ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'respaldos.ver', 'respaldos.registrar', 'respaldos.corregir', 'respaldos.autorizar_externo', 'respaldos.ver_historial', 'respaldos.ver_adjuntos', 'solicitudes_respaldo.crear', 'solicitudes_respaldo.ver', 'solicitudes_respaldo.editar', 'solicitudes_respaldo.enviar', 'solicitudes_respaldo.cancelar', 'solicitudes_respaldo.revisar', 'solicitudes_respaldo.decidir', 'solicitudes_respaldo.asignar', 'solicitudes_respaldo.asignar_directo', 'solicitudes_respaldo.liberar', 'solicitudes_respaldo.ver_recibidas', 'contratos_respaldo.crear', 'contratos_respaldo.ver', 'contratos_respaldo.consultar_documentos', 'contratos_respaldo.editar', 'contratos_respaldo.enviar', 'contratos_respaldo.revisar', 'contratos_respaldo.decidir', 'contratos_respaldo.cancelar', 'contratos_respaldo.documentar', 'contratos_respaldo.seguimiento_documental', 'contratos_respaldo.registrar_firma'])->pluck('name')->all(),
+            Permission::query()->whereNotIn('name', ['reemplazos.anular_enviadas', 'ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial', 'respaldos.ver', 'respaldos.registrar', 'respaldos.corregir', 'respaldos.autorizar_externo', 'respaldos.ver_historial', 'respaldos.ver_adjuntos', 'solicitudes_respaldo.crear', 'solicitudes_respaldo.ver', 'solicitudes_respaldo.editar', 'solicitudes_respaldo.enviar', 'solicitudes_respaldo.cancelar', 'solicitudes_respaldo.revisar', 'solicitudes_respaldo.decidir', 'solicitudes_respaldo.asignar', 'solicitudes_respaldo.asignar_directo', 'solicitudes_respaldo.liberar', 'solicitudes_respaldo.ver_recibidas', 'contratos_respaldo.crear', 'contratos_respaldo.ver', 'contratos_respaldo.consultar_documentos', 'contratos_respaldo.editar', 'contratos_respaldo.enviar', 'contratos_respaldo.revisar', 'contratos_respaldo.decidir', 'contratos_respaldo.cancelar', 'contratos_respaldo.documentar', 'contratos_respaldo.seguimiento_documental', 'contratos_respaldo.registrar_firma', 'contratos_respaldo.formalizar', 'contratos_respaldo.incorporar'])->pluck('name')->all(),
             Role::findByName('Administrador')->permissions()->pluck('name')->all(),
         );
         $this->assertFalse(Role::findByName('Administrador')->hasPermissionTo('reemplazos.anular_enviadas'));
         $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['ausencias.crear', 'ausencias.editar', 'ausencias.ver', 'ausencias.enviar', 'ausencias.autorizar_jefatura', 'ausencias.validar_gp', 'ausencias.ver_historial']));
         $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['respaldos.ver', 'respaldos.registrar', 'respaldos.corregir', 'respaldos.autorizar_externo', 'respaldos.ver_historial', 'respaldos.ver_adjuntos']));
         $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['solicitudes_respaldo.crear', 'solicitudes_respaldo.ver', 'solicitudes_respaldo.editar', 'solicitudes_respaldo.enviar', 'solicitudes_respaldo.cancelar', 'solicitudes_respaldo.revisar', 'solicitudes_respaldo.decidir', 'solicitudes_respaldo.asignar', 'solicitudes_respaldo.asignar_directo', 'solicitudes_respaldo.liberar', 'solicitudes_respaldo.ver_recibidas']));
-        $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['contratos_respaldo.crear', 'contratos_respaldo.ver', 'contratos_respaldo.consultar_documentos', 'contratos_respaldo.editar', 'contratos_respaldo.enviar', 'contratos_respaldo.revisar', 'contratos_respaldo.decidir', 'contratos_respaldo.cancelar', 'contratos_respaldo.documentar', 'contratos_respaldo.seguimiento_documental', 'contratos_respaldo.registrar_firma']));
+        $this->assertFalse(Role::findByName('Administrador')->hasAnyPermission(['contratos_respaldo.crear', 'contratos_respaldo.ver', 'contratos_respaldo.consultar_documentos', 'contratos_respaldo.editar', 'contratos_respaldo.enviar', 'contratos_respaldo.revisar', 'contratos_respaldo.decidir', 'contratos_respaldo.cancelar', 'contratos_respaldo.documentar', 'contratos_respaldo.seguimiento_documental', 'contratos_respaldo.registrar_firma', 'contratos_respaldo.formalizar', 'contratos_respaldo.incorporar']));
     }
 
     public function test_seeder_documental_es_aditivo_e_idempotente(): void

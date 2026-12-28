@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Respaldos\FormalizarContrato;
 use App\Actions\Respaldos\GestionarContratosRespaldo;
 use App\Actions\Respaldos\GestionarDocumentacionContrato;
+use App\Http\Requests\FormalizarContratoRequest;
 use App\Models\ContratoRespaldo;
 use App\Models\DocumentoGenerado;
 use App\Models\TramiteAdjunto;
@@ -54,6 +56,13 @@ class ContratoDocumentoController extends Controller
         $accion->registrarFirma($contrato, $request->user(), $datos['autoridad_declarada'], $datos['fecha_firma_declarada'], $request->file('archivo'));
 
         return back()->with('status', 'PDF y datos de firma declarada registrados. El contrato aún no está formalizado.');
+    }
+
+    public function formalize(FormalizarContratoRequest $request, ContratoRespaldo $contrato, FormalizarContrato $accion): RedirectResponse
+    {
+        $accion->ejecutar($contrato, $request->user(), $request->validated());
+
+        return back()->with('status', 'Contratación formalizada. Respaldo consumido íntegramente. La jefatura receptora debe confirmar la incorporación.');
     }
 
     public function returnForCorrection(Request $request, ContratoRespaldo $contrato, GestionarContratosRespaldo $accion): RedirectResponse

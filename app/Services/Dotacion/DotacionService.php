@@ -135,7 +135,7 @@ class DotacionService
 
     private function validarReferencias(array $datos, bool $edicion = false): void
     {
-        $persona = Persona::query()->findOrFail($datos['persona_id']);
+        $persona = Persona::query()->lockForUpdate()->findOrFail($datos['persona_id']);
         $unidad = UnidadOrganizacional::query()->findOrFail($datos['unidad_organizacional_id']);
         $estamento = Estamento::query()->findOrFail($datos['estamento_id']);
         $calidad = CalidadContractual::query()->findOrFail($datos['calidad_contractual_id']);
@@ -239,7 +239,14 @@ class DotacionService
     {
         $inicio = CarbonImmutable::parse($datos['vigente_desde'])->toDateString();
         $fin = empty($datos['vigente_hasta']) ? '9999-12-31' : CarbonImmutable::parse($datos['vigente_hasta'])->toDateString();
-        $existe = PersonaUnidadVinculo::query()->where('persona_id', $datos['persona_id'])->where('unidad_organizacional_id', $datos['unidad_organizacional_id'])->where('calidad_contractual_id', $datos['calidad_contractual_id'])->where('cargo_funcion_normalizado', $datos['cargo_funcion_normalizado'])->when($ignorarId, fn (Builder $q) => $q->whereKeyNot($ignorarId))->whereDate('vigente_desde', '<=', $fin)->where(fn (Builder $q) => $q->whereNull('vigente_hasta')->orWhereDate('vigente_hasta', '>=', $inicio))->exists();
+        $existe = PersonaUnidadVinculo::query()->where('persona_id', $datos['persona_id'])
+            ->where('unidad_organizacional_id', $datos['unidad_organizacional_id'])
+            ->where('calidad_contractual_id', $datos['calidad_contractual_id'])
+            ->where('cargo_funcion_normalizado', $datos['cargo_funcion_normalizado'])
+            ->when($ignorarId, fn (Builder $q) => $q->whereKeyNot($ignorarId))
+            ->whereDate('vigente_desde', '<=', $fin)
+            ->where(fn (Builder $q) => $q->whereNull('vigente_hasta')->orWhereDate('vigente_hasta', '>=', $inicio))
+            ->lockForUpdate()->first(['id']) !== null;
         if ($existe) {
             throw ValidationException::withMessages(['vigente_desde' => 'El periodo se superpone con un vínculo laboral equivalente.']);
         }

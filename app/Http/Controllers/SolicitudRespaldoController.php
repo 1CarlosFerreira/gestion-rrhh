@@ -76,7 +76,7 @@ class SolicitudRespaldoController extends Controller
     public function show(SolicitudRespaldo $solicitud): View
     {
         Gate::authorize('view', $solicitud);
-        $solicitud->load(['tramite.estadoTramite', 'tramite.historial', 'unidadSolicitante', 'unidadReceptora', 'asignaciones.respaldo.tramite', 'asignaciones.version', 'asignaciones.unidadReceptora', 'asignaciones.contratoActivo.tramite.estadoTramite', 'asignaciones.contratoActivo.unidadReceptora']);
+        $solicitud->load(['tramite.estadoTramite', 'tramite.historial', 'unidadSolicitante', 'unidadReceptora', 'asignaciones.respaldo.tramite', 'asignaciones.version', 'asignaciones.unidadReceptora', 'asignaciones.contratoActivo.tramite.estadoTramite', 'asignaciones.contratoActivo.unidadReceptora', 'asignaciones.contratoActivo.formalizacion.incorporacion', 'asignaciones.contratoActivo.ultimoRetraso']);
         $gp = Gate::allows('reviewAny', SolicitudRespaldo::class);
         $compatibles = $gp && $solicitud->tramite->estadoTramite?->codigo === 'ENVIADA_GESTION_PERSONAS'
             ? $this->compatibles($solicitud->fecha_desde->toDateString(), $solicitud->fecha_hasta->toDateString()) : collect();
@@ -145,7 +145,7 @@ class SolicitudRespaldoController extends Controller
         abort_unless($request->user()->active && $request->user()->can('solicitudes_respaldo.ver_recibidas'), 403);
         $gp = Gate::allows('release', SolicitudRespaldo::class);
         $ids = $accesos->unidadesAccesibles($request->user(), now())->pluck('id');
-        $asignaciones = RespaldoAsignacion::query()->with(['respaldo.tramite', 'unidadReceptora', 'version', 'contratoActivo.tramite.estadoTramite', 'contratoActivo.unidadReceptora'])
+        $asignaciones = RespaldoAsignacion::query()->with(['respaldo.tramite', 'unidadReceptora', 'version', 'contratoActivo.tramite.estadoTramite', 'contratoActivo.unidadReceptora', 'contratoActivo.formalizacion.incorporacion', 'contratoActivo.ultimoRetraso'])
             ->when(! $gp, fn ($q) => $q->whereIn('unidad_receptora_id', $ids))->orderByDesc('id')->paginate(20);
         $elegibles = RespaldoAsignacion::query()->elegiblesParaContratacion()->whereIn('id', $asignaciones->getCollection()->modelKeys())->pluck('id');
 

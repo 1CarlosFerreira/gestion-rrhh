@@ -48,7 +48,7 @@ class DotacionController extends Controller
             }
         }
         $estado = $request->has('estado') ? $request->string('estado')->toString() : EstadoVinculoDotacion::VIGENTE->value;
-        $query = PersonaUnidadVinculo::query()->with(['persona.user', 'unidad', 'estamento', 'profesion', 'calidadContractual', 'creadoPor', 'tramiteOrigen.reemplazo.funcionario'])->whereIn('unidad_organizacional_id', $ids)
+        $query = PersonaUnidadVinculo::query()->with(['persona.user', 'unidad', 'estamento', 'profesion', 'calidadContractual', 'creadoPor', 'tramiteOrigen.reemplazo.funcionario', 'tramiteOrigen.contratoRespaldo.unidadReceptora', 'tramiteOrigen.contratoRespaldo.tramite.estadoTramite'])->whereIn('unidad_organizacional_id', $ids)
             ->when($request->filled('persona'), fn (Builder $q) => $q->whereHas('persona', fn (Builder $p) => $p->buscar($request->string('persona'))))
             ->when($request->integer('estamento_id'), fn (Builder $q, int $id) => $q->where('estamento_id', $id))
             ->when($request->integer('profesion_id'), fn (Builder $q, int $id) => $q->where('profesion_id', $id))
@@ -182,7 +182,7 @@ class DotacionController extends Controller
             ? UnidadOrganizacional::query()->pluck('id')
             : $alcance->unidadesAutorizadas($request->user(), today())->pluck('id');
         abort_unless($request->user()->can('dotacion.ver') && $persona->vinculosDotacion()->whereIn('unidad_organizacional_id', $permitidas)->exists(), 403);
-        $persona->load(['user.accesosOperativos.unidad', 'responsabilidades' => fn ($q) => $q->with('unidad')->whereIn('unidad_organizacional_id', $permitidas), 'vinculosDotacion' => fn ($q) => $q->with(['unidad', 'estamento', 'profesion', 'calidadContractual', 'tramiteOrigen'])->whereIn('unidad_organizacional_id', $permitidas)->orderByDesc('vigente_desde')]);
+        $persona->load(['user.accesosOperativos.unidad', 'responsabilidades' => fn ($q) => $q->with('unidad')->whereIn('unidad_organizacional_id', $permitidas), 'vinculosDotacion' => fn ($q) => $q->with(['unidad', 'estamento', 'profesion', 'calidadContractual', 'tramiteOrigen.contratoRespaldo.unidadReceptora', 'tramiteOrigen.contratoRespaldo.tramite.estadoTramite'])->whereIn('unidad_organizacional_id', $permitidas)->orderByDesc('vigente_desde')]);
 
         return view('admin.dotacion.persona', compact('persona', 'estructura'));
     }

@@ -137,6 +137,9 @@ class GestionarSolicitudesRespaldo
             || ! DB::table('respaldo_asignaciones_activas')->where('respaldo_id', $respaldo->id)->where('asignacion_id', $asignacion->id)->exists()) {
             throw ValidationException::withMessages(['asignacion' => 'La asignación no está activa o falta el motivo.']);
         }
+        if ($respaldo->formalizacion()->exists()) {
+            throw ValidationException::withMessages(['asignacion' => 'No se puede liberar un respaldo consumido.']);
+        }
         if (DB::table('reservas_contrato_respaldo_activas')->where('respaldo_id', $respaldo->id)->exists()) {
             throw ValidationException::withMessages(['asignacion' => 'Cancele y libere la reserva contractual antes de liberar la asignación.']);
         }
